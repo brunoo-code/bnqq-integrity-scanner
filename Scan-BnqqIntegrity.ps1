@@ -74,9 +74,20 @@ if ($Deep) {
         try { foreach ($m in $p.Modules) { $modules += [ordered]@{process=$p.ProcessName; pid=$p.Id; path=$m.FileName} } } catch {}
     }
 }
+$secureBoot=$null
+try { $secureBoot=[bool](Confirm-SecureBootUEFI) } catch {}
+$tpm=$null
+try { $t=Get-Tpm; $tpm=[ordered]@{ present=$t.TpmPresent; ready=$t.TpmReady; manufacturer=$t.ManufacturerIdTxt } } catch {}
+$guard=$null
+try {
+    $g=Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard
+    $guard=[ordered]@{ security_services_configured=$g.SecurityServicesConfigured; security_services_running=$g.SecurityServicesRunning; vbs_status=$g.VirtualizationBasedSecurityStatus; code_integrity=$g.CodeIntegrityPolicyEnforcementStatus }
+} catch {}
+$platform=[ordered]@{ secure_boot=$secureBoot; tpm=$tpm; device_guard=$guard; kernel_dma_note="Verify in msinfo32: Kernel DMA Protection" }
 $report=[ordered]@{
     schema="bnqq.integrity.v2"; generated_utc=(Get-Date).ToUniversalTime().ToString("o")
     host=[ordered]@{ computer=$env:COMPUTERNAME; user=$env:USERNAME; os=(Get-CimInstance Win32_OperatingSystem).Caption }
+    platform=$platform
     policy=[ordered]@{ read_only=$true; deep_mode=[bool]$Deep; allowlist_supplied=[bool]$AllowList }
     summary=[ordered]@{ processes=$processes.Count; drivers=$drivers.Count; auto_services=$services.Count; autoruns=$autoruns.Count; scheduled_tasks=$tasks.Count; modules=$modules.Count; findings=$findings.Count; risk_score=(($findings | Measure-Object score -Sum).Sum) }
     findings=@($findings); processes=$processes; drivers=$drivers; auto_services=$services; autoruns=@($autoruns); scheduled_tasks=$tasks; modules=$modules
