@@ -4,6 +4,7 @@ param(
     [string]$OutputPath,
     [string]$Indicators,
     [switch]$CommunityCheatIndicators,
+    [switch]$CommunityMultigameIndicators,
     [switch]$Deep,
     [switch]$SkipSignatures,
     [string[]]$ScanPath = @(),
@@ -66,6 +67,9 @@ $feedPaths=@(
 if($CommunityCheatIndicators){
     $feedPaths += [pscustomobject]@{kind='publisher_reported_fivem';path=(Join-Path $PSScriptRoot 'config\community-cheat-indicators.json')}
 }
+if($CommunityMultigameIndicators){
+    $feedPaths += [pscustomobject]@{kind='publisher_reported_multigame';path=(Join-Path $PSScriptRoot 'config\community-multigame-indicators.json')}
+}
 foreach($feed in $feedPaths){
     Write-Host ("[BNQQ] Loading indicator feed: {0}" -f $feed.kind)
     try{
@@ -84,6 +88,7 @@ foreach($feed in $feedPaths){
     }
 }
 if(-not $CommunityCheatIndicators){Add-Coverage 'publisher_reported_fivem' 'skipped' 'Use -CommunityCheatIndicators to enable the separately attributed publisher-reported feed'}
+if(-not $CommunityMultigameIndicators){Add-Coverage 'publisher_reported_multigame' 'skipped' 'Use -CommunityMultigameIndicators to enable publisher-reported multigame attribution; Valorant functionality remains unverified'}
 
 Invoke-BnqqCollector 'processes' {
     foreach ($p in Get-CimInstance Win32_Process -OperationTimeoutSec $CimTimeoutSeconds) {

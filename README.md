@@ -2,7 +2,7 @@
 
 Windows evidence collection for authorized screenshare review. Built by Bnqq.
 
-**Current release: v0.2 preview.** The collector runs on Windows and exports JSON plus an HTML evidence report. It includes 20 exact vulnerable-driver hashes from a pinned LOLDrivers source and an optional feed of two publisher-reported FiveM loader hashes. The two loader binaries have not been independently acquired or validated by BNQQ. There are no validated Valorant cheat signatures, memory injection detection, DMA detection, deleted-file recovery or remote live sessions.
+**Current release: v0.3 preview.** The collector runs on Windows and exports JSON plus an HTML evidence report. It includes 20 exact vulnerable-driver hashes, two optional publisher-reported FiveM hashes and one optional source-reported multi-game recovered-module hash. These cheat-related binaries have not been independently acquired or validated by BNQQ. There are no validated functioning Valorant payload signatures, memory injection detection, DMA detection, deleted-file recovery or remote live sessions.
 
 ## Run
 
@@ -23,6 +23,10 @@ The EXE is a compiled Windows interface around the supplied inspectable PowerShe
 Processes, drivers, services, autoruns, task actions, selected folder files and optional game modules provide artifact context. Secure Boot, TPM, Device Guard and optional Code Integrity events provide platform context. Collector failures, timeouts and file budgets remain visible.
 
 The default driver feed is in config/driver-indicators.json; its source revision and limitations are recorded. Optional publisher-reported FiveM attribution is in config/community-cheat-indicators.json. Enable it explicitly in the UI or with -CommunityCheatIndicators. The report distinguishes its source confidence from file identity and observed process/driver state. Add custom hashes with source, label and type to config/indicators.json. Never use synthetic test hashes as real detections.
+
+The separate -CommunityMultigameIndicators source attributes a Phase.uno module to a publisher report. Only a FiveM-specific payload was recovered in that report; functioning Valorant coverage is unverified. The file hash cannot detect a memory-only module. See docs/research/VALORANT-VALIDATION-v03.md.
+
+For an authorized, independently labelled local corpus, Test-BnqqCorpus.ps1 verifies actual sample identity before producing evaluation counts. Empty game corpora remain not_evaluated. See docs/CORPUS-VALIDATION.md. Existing automated tests are not a real-cheat validation corpus.
 
 ## CLI
 

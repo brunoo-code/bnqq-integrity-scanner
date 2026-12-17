@@ -9,6 +9,8 @@
       "source": "https://clubhouseac.com/research/susano-setup-exe",
       "confidence": "publisher_reported",
       "validation": "source_text_checked_not_independently_sample_verified",
+      "independent_corroboration": "not_found_in_public_search",
+      "sample_acquired": false,
       "reviewed_utc": "2026-12-17",
       "limitations": "Single-source attribution. A match establishes file identity against a reported hash, not execution, game interaction, cheating during a match, or coverage of other builds."
     },
@@ -19,6 +21,8 @@
       "source": "https://clubhouseac.com/research/susano-setup-exe",
       "confidence": "publisher_reported",
       "validation": "source_text_checked_not_independently_sample_verified",
+      "independent_corroboration": "not_found_in_public_search",
+      "sample_acquired": false,
       "reviewed_utc": "2026-12-17",
       "limitations": "Single-source attribution. A match establishes file identity against a reported hash, not execution, game interaction, cheating during a match, or coverage of other builds."
     }

@@ -11,21 +11,22 @@ namespace Bnqq {
     readonly ProgressBar progress = new ProgressBar();
     readonly TextBox log = new TextBox();
     readonly CheckBox consent = new CheckBox();
-    readonly CheckBox deep = new CheckBox(), community = new CheckBox();
+    readonly CheckBox deep = new CheckBox(), community = new CheckBox(), multigame = new CheckBox();
     readonly Label sources = new Label();
     readonly Label state = new Label();
     Process worker;
     public TraceWindow() {
-      Text = "BNQQ Trace v0.2 preview"; Size = new Size(980,790); MinimumSize = new Size(760,680);
+      Text = "BNQQ Trace v0.3 preview"; Size = new Size(980,820); MinimumSize = new Size(760,710);
       StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(11,16,24);
       ForeColor = Color.FromArgb(226,235,245); Font = new Font("Segoe UI",11);
       var title = new Label { Text="BNQQ / TRACE", Font=new Font("Segoe UI",26,FontStyle.Bold), ForeColor=Color.FromArgb(103,232,208), Dock=DockStyle.Top,Height=76,Padding=new Padding(24,18,0,0) };
       var intro = new Label { Text="Inspect drivers, persistence and file integrity. Review evidence locally.",Dock=DockStyle.Top,Height=45,Padding=new Padding(24,6,0,0) };
       consent.Text="I own this PC or have permission to collect integrity evidence."; consent.Dock=DockStyle.Top; consent.Height=44; consent.Padding=new Padding(24,0,0,0);
-      var options = new FlowLayoutPanel { Dock=DockStyle.Top, Height=74, Padding=new Padding(24,0,16,0), FlowDirection=FlowDirection.TopDown, WrapContents=false };
+      var options = new FlowLayoutPanel { Dock=DockStyle.Top, Height=104, Padding=new Padding(24,0,16,0), FlowDirection=FlowDirection.TopDown, WrapContents=false };
       deep.Text="Deep collection: accessible game modules and Code Integrity events"; deep.AutoSize=true;
       community.Text="FiveM source-reported hashes (optional; no independent sample validation)"; community.AutoSize=true;
-      options.Controls.Add(deep); options.Controls.Add(community);
+      multigame.Text="Multi-game loader (source-reported; Valorant payload unverified)"; multigame.AutoSize=true;
+      options.Controls.Add(deep); options.Controls.Add(community); options.Controls.Add(multigame);
       sources.Dock=DockStyle.Top; sources.Height=32; sources.Padding=new Padding(24,2,0,0); sources.ForeColor=Color.FromArgb(103,232,208);
       UpdateSources();
       var controls = new FlowLayoutPanel { Dock=DockStyle.Top,Height=62,Padding=new Padding(24,8,0,0) };
@@ -41,6 +42,7 @@ namespace Bnqq {
       Controls.Add(log); Controls.Add(progress); Controls.Add(state); Controls.Add(controls); Controls.Add(sources); Controls.Add(options); Controls.Add(consent); Controls.Add(intro); Controls.Add(title);
       consent.CheckedChanged += delegate { scan.Enabled=consent.Checked && worker==null; };
       community.CheckedChanged += delegate { UpdateSources(); };
+      multigame.CheckedChanged += delegate { UpdateSources(); };
       scan.Click += delegate { StartScan(); };
       report.Click += delegate { Directory.CreateDirectory(ReportDir); Process.Start("explorer.exe", "\"" + ReportDir + "\""); };
       FormClosing += delegate(object sender,FormClosingEventArgs e) { if(worker!=null){ MessageBox.Show("Please wait for the scan to finish. No processes will be interrupted."); e.Cancel=true; } };
@@ -52,9 +54,9 @@ namespace Bnqq {
     }
     void UpdateSources() {
       int drivers=FeedCount("driver-indicators.json"), cheats=FeedCount("community-cheat-indicators.json");
-      sources.Text="Driver source: "+(drivers<0?"unavailable":drivers+" hashes")+" | FiveM source: "+(community.Checked?(cheats<0?"unavailable":cheats+" reported hashes"):"disabled")+" | Results require review";
+      sources.Text="Driver hashes: "+(drivers<0?"unavailable":drivers.ToString())+" | FiveM: "+(community.Checked?(cheats<0?"unavailable":cheats+" reported"):"off")+" | Multi-game: "+(multigame.Checked?"source-reported":"off");
     }
-    void SetOptionsEnabled(bool enabled) { consent.Enabled=enabled; folder.Enabled=enabled; deep.Enabled=enabled; community.Enabled=enabled; scan.Enabled=enabled && consent.Checked; }
+    void SetOptionsEnabled(bool enabled) { consent.Enabled=enabled; folder.Enabled=enabled; deep.Enabled=enabled; community.Enabled=enabled; multigame.Enabled=enabled; scan.Enabled=enabled && consent.Checked; }
     void Append(string s) { if(!IsDisposed && IsHandleCreated) BeginInvoke((Action)delegate { log.AppendText(s+Environment.NewLine); state.Text=s.Length>110?s.Substring(0,110):s; }); }
     void StartScan() {
       string script=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Scan-BnqqIntegrity.ps1");
@@ -66,6 +68,7 @@ namespace Bnqq {
       if(selectedFolder.Length>0) extra=" -ScanPath \""+selectedFolder.TrimEnd('\\')+"\\.\"";
       if(deep.Checked) extra+=" -Deep";
       if(community.Checked) extra+=" -CommunityCheatIndicators";
+      if(multigame.Checked) extra+=" -CommunityMultigameIndicators";
       var info=new ProcessStartInfo("powershell.exe","-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""+script+"\" -OutputPath \""+ReportDir+"\""+extra);
       info.UseShellExecute=false; info.CreateNoWindow=true; info.RedirectStandardOutput=true; info.RedirectStandardError=true;
       var current=new Process { StartInfo=info };

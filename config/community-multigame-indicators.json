@@ -1,0 +1,21 @@
+{
+  "schema": "bnqq.indicators.v1",
+  "description": "Optional source-reported multi-game loader metadata. No independently verified Valorant payload is represented.",
+  "indicators": [
+    {
+      "sha256": "bb7ed6a952c5738c786dd63a3fbe503ff2ecddc0d1ee6204c1cea504fd7982fc",
+      "label": "Phase.uno loader (publisher-reported multi-game suite)",
+      "type": "publisher_reported_multigame_loader",
+      "source": "https://clubhouseac.com/research/phase-uno-cheat-suite",
+      "confidence": "publisher_reported",
+      "validation": "source_text_checked_not_independently_sample_verified",
+      "sample_acquired": false,
+      "sample_form": "publisher_recovered_module",
+      "independent_corroboration": "not_established",
+      "payload_games_recovered": ["FiveM"],
+      "games_claimed": ["FiveM", "Valorant"],
+      "reviewed_utc": "2026-12-17",
+      "limitations": "Single-source loader attribution. Only a FiveM-specific payload was recovered in the cited report; the Valorant-specific payload was not recovered. This file hash only matches identical recovered bytes stored on disk; it does not detect memory-only hosting. A match does not establish execution, game use or cheating during a match."
+    }
+  ]
+}
