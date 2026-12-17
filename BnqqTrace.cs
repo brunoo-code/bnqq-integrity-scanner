@@ -14,9 +14,10 @@ namespace Bnqq {
     readonly CheckBox deep = new CheckBox(), community = new CheckBox(), multigame = new CheckBox();
     readonly Label sources = new Label();
     readonly Label state = new Label();
+    readonly Label totals = new Label();
     Process worker;
     public TraceWindow() {
-      Text = "BNQQ Trace v0.3 preview"; Size = new Size(980,820); MinimumSize = new Size(760,710);
+      Text = "BNQQ Trace v0.3.1 preview"; Size = new Size(980,850); MinimumSize = new Size(760,740);
       StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(11,16,24);
       ForeColor = Color.FromArgb(226,235,245); Font = new Font("Segoe UI",11);
       var title = new Label { Text="BNQQ / TRACE", Font=new Font("Segoe UI",26,FontStyle.Bold), ForeColor=Color.FromArgb(103,232,208), Dock=DockStyle.Top,Height=76,Padding=new Padding(24,18,0,0) };
@@ -38,8 +39,10 @@ namespace Bnqq {
       folder.Click += delegate { using(var picker=new FolderBrowserDialog()){if(picker.ShowDialog()==DialogResult.OK){selectedFolder=picker.SelectedPath;state.Text="Additional folder: "+selectedFolder;}} };
       state.Dock=DockStyle.Top; state.Height=42; state.Text="Ready. Reports stay on this computer."; state.Padding=new Padding(24,8,0,0);
       progress.Dock=DockStyle.Top; progress.Height=5;
+      totals.Dock=DockStyle.Top; totals.Height=36; totals.Padding=new Padding(24,6,0,0);
+      totals.Text="No files inspected yet."; totals.ForeColor=Color.FromArgb(103,232,208);
       log.Multiline=true; log.ReadOnly=true; log.ScrollBars=ScrollBars.Vertical; log.Dock=DockStyle.Fill; log.BackColor=Color.FromArgb(18,28,41); log.ForeColor=ForeColor; log.BorderStyle=BorderStyle.None; log.Font=new Font("Consolas",10);
-      Controls.Add(log); Controls.Add(progress); Controls.Add(state); Controls.Add(controls); Controls.Add(sources); Controls.Add(options); Controls.Add(consent); Controls.Add(intro); Controls.Add(title);
+      Controls.Add(log); Controls.Add(totals); Controls.Add(progress); Controls.Add(state); Controls.Add(controls); Controls.Add(sources); Controls.Add(options); Controls.Add(consent); Controls.Add(intro); Controls.Add(title);
       consent.CheckedChanged += delegate { scan.Enabled=consent.Checked && worker==null; };
       community.CheckedChanged += delegate { UpdateSources(); };
       multigame.CheckedChanged += delegate { UpdateSources(); };
@@ -57,12 +60,18 @@ namespace Bnqq {
       sources.Text="Driver hashes: "+(drivers<0?"unavailable":drivers.ToString())+" | FiveM: "+(community.Checked?(cheats<0?"unavailable":cheats+" reported"):"off")+" | Multi-game: "+(multigame.Checked?"source-reported":"off");
     }
     void SetOptionsEnabled(bool enabled) { consent.Enabled=enabled; folder.Enabled=enabled; deep.Enabled=enabled; community.Enabled=enabled; multigame.Enabled=enabled; scan.Enabled=enabled && consent.Checked; }
-    void Append(string s) { if(!IsDisposed && IsHandleCreated) BeginInvoke((Action)delegate { log.AppendText(s+Environment.NewLine); state.Text=s.Length>110?s.Substring(0,110):s; }); }
+    void Append(string s) { if(!IsDisposed && IsHandleCreated) BeginInvoke((Action)delegate {
+      log.AppendText(s+Environment.NewLine); state.Text=s.Length>110?s.Substring(0,110):s;
+      var count=System.Text.RegularExpressions.Regex.Match(s,@"^\[BNQQ\] (\d+) artifacts, (\d+) inspected files, (\d+) findings\.$");
+      if(count.Success) totals.Text=count.Groups[1].Value+" artifacts observed | "+count.Groups[2].Value+" files inspected | "+count.Groups[3].Value+" findings requiring review";
+      var file=System.Text.RegularExpressions.Regex.Match(s,@"^\[BNQQ\] File (\d+)/(\d+): ");
+      if(file.Success) totals.Text="Inspecting selected files: "+file.Groups[1].Value+" / "+file.Groups[2].Value;
+    }); }
     void StartScan() {
       string script=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Scan-BnqqIntegrity.ps1");
       if(!File.Exists(script)){MessageBox.Show("Keep the supplied scripts next to BNQQ-Trace.exe.");return;}
       try { Directory.CreateDirectory(ReportDir); } catch(Exception e) { MessageBox.Show("Cannot create report folder: "+e.Message); return; }
-      SetOptionsEnabled(false); progress.Style=ProgressBarStyle.Marquee; log.Clear();
+      SetOptionsEnabled(false); progress.Style=ProgressBarStyle.Marquee; log.Clear(); totals.Text="Collecting context; no files inspected yet.";
       string extra="";
       // Preserve a root directory (C:\) while avoiding a trailing escape before a quote.
       if(selectedFolder.Length>0) extra=" -ScanPath \""+selectedFolder.TrimEnd('\\')+"\\.\"";

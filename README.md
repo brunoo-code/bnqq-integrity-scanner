@@ -2,6 +2,8 @@
 
 Windows evidence collection for authorized screenshare review. Built by Bnqq.
 
+The v0.3.1 maintenance release adds persistent scan counters and source-only isolation tooling. See docs/isolation/PROVISIONING.md for the actual preparation state and docs/isolation/SAMPLE-ACCESS.md for sample acquisition requirements. Isolated guest installation and independent cheat sample validation remain incomplete.
+
 **Current release: v0.3 preview.** The collector runs on Windows and exports JSON plus an HTML evidence report. It includes 20 exact vulnerable-driver hashes, two optional publisher-reported FiveM hashes and one optional source-reported multi-game recovered-module hash. These cheat-related binaries have not been independently acquired or validated by BNQQ. There are no validated functioning Valorant payload signatures, memory injection detection, DMA detection, deleted-file recovery or remote live sessions.
 
 ## Run
