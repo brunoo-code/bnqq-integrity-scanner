@@ -2,3 +2,12 @@ reports/
 dist/
 *.local.json
 *.zip
+corpus/
+quarantine/
+media/
+*.iso
+*.vhdx
+*.avhdx
+*.clixml
+*.dmp
+*.evtx

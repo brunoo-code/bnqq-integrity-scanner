@@ -1,0 +1,50 @@
+{
+  "schema": "bnqq.indicators.v1",
+  "description": "Exact identities of author-published historical Valorant source artifacts. Does not establish current game functionality or execution.",
+  "indicators": [
+    {
+      "sha256": "d1e09df2719b8ec09336c5ae71bbac7de11800b92a6af52f549768a6e993d6a5",
+      "label": "seawalrus Valorant PoC main.py (historical author-published source)",
+      "type": "author_published_historical_valorant_source",
+      "source": "https://github.com/seawalrus/valorant-cheat/blob/c0c22ad95d86e65df15e3aa9c3bb15a5f5b35786/main.py",
+      "raw_url": "https://raw.githubusercontent.com/seawalrus/valorant-cheat/c0c22ad95d86e65df15e3aa9c3bb15a5f5b35786/main.py",
+      "source_commit": "c0c22ad95d86e65df15e3aa9c3bb15a5f5b35786",
+      "source_commit_date": "2022-08-01T20:46:50Z",
+      "license": "Unlicense",
+      "license_source": "https://github.com/seawalrus/valorant-cheat/blob/c0c22ad95d86e65df15e3aa9c3bb15a5f5b35786/LICENSE",
+      "validation": "author_source_identity_verified",
+      "game": "Valorant",
+      "sample_form": "python_source",
+      "size_bytes": 982,
+      "source_bytes_retrieved_in_memory": true,
+      "guest_validation": "offline_windows_static_identity_passed",
+      "guest_validation_date": "2026-12-17",
+      "source_execution_performed": false,
+      "current_game_efficacy_validated": false,
+      "reviewed_utc": "2026-12-17",
+      "limitations": "Historical author-labelled proof-of-concept source. Exact-byte identity was checked from the pinned public source without saving or executing the program on the host. Current Valorant functionality, runtime behavior and anti-cheat evasion were not tested. Presence does not establish execution or use during a match."
+    },
+    {
+      "sha256": "22640f78afd639087f10728b222a7ad0a9cdecd9f02e06ea9bba5c2cc9d4c084",
+      "label": "R3nz Valorant External Cheat main.py (historical author-published source)",
+      "type": "author_published_historical_valorant_source",
+      "source": "https://github.com/R3nzTheCodeGOD/Valorant-External-Cheat/blob/11885b872c7cad5904de572691472a76e0cd6488/main.py",
+      "raw_url": "https://raw.githubusercontent.com/R3nzTheCodeGOD/Valorant-External-Cheat/11885b872c7cad5904de572691472a76e0cd6488/main.py",
+      "source_commit": "11885b872c7cad5904de572691472a76e0cd6488",
+      "source_commit_date": "2021-07-04T11:36:33Z",
+      "license": "MIT",
+      "license_source": "https://github.com/R3nzTheCodeGOD/Valorant-External-Cheat/blob/11885b872c7cad5904de572691472a76e0cd6488/LICENSE",
+      "validation": "author_source_identity_verified",
+      "game": "Valorant",
+      "sample_form": "python_source",
+      "size_bytes": 7135,
+      "source_bytes_retrieved_in_memory": true,
+      "guest_validation": "offline_windows_static_identity_passed",
+      "guest_validation_date": "2026-12-17",
+      "source_execution_performed": false,
+      "current_game_efficacy_validated": false,
+      "reviewed_utc": "2026-12-17",
+      "limitations": "Historical author-labelled source from an archived repository that marks the tool as detected. Exact-byte identity was checked from the pinned public source without saving or executing the program on the host. Current Valorant functionality, runtime behavior and anti-cheat evasion were not tested. Presence does not establish execution or use during a match."
+    }
+  ]
+}

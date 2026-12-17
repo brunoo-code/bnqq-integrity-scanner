@@ -7,9 +7,9 @@ $allowed=@(
     'BNQQ-Trace.exe','Scan-BnqqIntegrity.ps1','Bnqq.Analysis.psm1',
     'Render-BnqqReport.ps1','Compare-BnqqReports.ps1','Verify-BnqqPackage.ps1','Test-BnqqCorpus.ps1',
     'README.md','LICENSE','SHA256SUMS.txt',
-    'config\indicators.json','config\driver-indicators.json','config\community-cheat-indicators.json','config\community-multigame-indicators.json',
+    'config\indicators.json','config\driver-indicators.json','config\community-cheat-indicators.json','config\community-multigame-indicators.json','config\author-source-indicators.json','config\fivem-author-source-indicators.json',
     'licenses\LOLDrivers-Apache-2.0.txt','docs\research\DRIVER-SOURCES.md',
-    'docs\research\CHEAT-SOURCES.md','docs\research\PRIVACY.md','docs\research\FIVEM-VALIDATION-v03.md','docs\research\VALORANT-VALIDATION-v03.md','docs\CORPUS-VALIDATION.md'
+    'docs\research\CHEAT-SOURCES.md','docs\research\PRIVACY.md','docs\research\FIVEM-VALIDATION-v03.md','docs\research\VALORANT-VALIDATION-v03.md','docs\CORPUS-VALIDATION.md','docs\isolation\PUBLIC-SAMPLES-v2.md','docs\isolation\FIVEM-AUTHOR-SOURCE.md','docs\isolation\GUEST-VALIDATION-v04.md'
 )
 if(Test-Path -LiteralPath $dist){
     $unexpected=@(Get-ChildItem -LiteralPath $dist -Recurse -Force -File | Where-Object {

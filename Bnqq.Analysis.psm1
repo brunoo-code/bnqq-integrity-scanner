@@ -25,11 +25,33 @@ function Get-BnqqFindings {
                 [string]::IsNullOrWhiteSpace([string]$indicator.type)) {
                 throw 'Invalid indicator: sha256, source, label and type are required.'
             }
-            if ($indicator.type -in @('known_vulnerable_driver','publisher_reported_fivem_cheat_loader','publisher_reported_multigame_loader')) {
+            if ($indicator.type -in @('known_vulnerable_driver','publisher_reported_fivem_cheat_loader','publisher_reported_multigame_loader','author_published_historical_valorant_source','author_published_historical_fivem_source')) {
                 $sourceUri=$null
                 if (-not [Uri]::TryCreate([string]$indicator.source,[UriKind]::Absolute,[ref]$sourceUri) -or
                     $sourceUri.Scheme -ne 'https' -or [string]::IsNullOrWhiteSpace($sourceUri.Host)) {
                     throw 'Sourced driver and cheat indicators require an absolute HTTPS provenance URL.'
+                }
+            }
+            if ($indicator.type -in @('author_published_historical_valorant_source','author_published_historical_fivem_source')) {
+                $expectedGame=if($indicator.type -eq 'author_published_historical_fivem_source'){'FiveM'}else{'Valorant'}
+                $allowedForms=if($expectedGame -eq 'FiveM'){@('cpp_source','python_source')}else{@('python_source')}
+                if ([string]$indicator.source_commit -notmatch '^[a-fA-F0-9]{40}$' -or
+                    [string]::IsNullOrWhiteSpace([string]$indicator.license) -or
+                    [string]$indicator.sample_form -notin $allowedForms -or
+                    [string]$indicator.game -ne $expectedGame) {
+                    throw 'Author-source indicators require a pinned commit, license, matching game attribution and supported source form.'
+                }
+                $rawUri=$null
+                $licenseUri=$null
+                $pin='/'+[regex]::Escape([string]$indicator.source_commit)+'/'
+                if (-not [Uri]::TryCreate([string]$indicator.raw_url,[UriKind]::Absolute,[ref]$rawUri) -or
+                    $rawUri.Scheme -ne 'https' -or $rawUri.Host -ne 'raw.githubusercontent.com' -or
+                    $rawUri.AbsolutePath -notmatch $pin -or $sourceUri.Host -ne 'github.com' -or
+                    $sourceUri.AbsolutePath -notmatch ('/blob'+$pin) -or
+                    -not [Uri]::TryCreate([string]$indicator.license_source,[UriKind]::Absolute,[ref]$licenseUri) -or
+                    $licenseUri.Scheme -ne 'https' -or $licenseUri.Host -ne 'github.com' -or
+                    $licenseUri.AbsolutePath -notmatch ('/blob'+$pin)) {
+                    throw 'Author-source provenance must use HTTPS GitHub URLs pinned to the recorded commit.'
                 }
             }
             $key=(([string]$indicator.sha256).ToLowerInvariant()+'|'+([string]$indicator.source).ToLowerInvariant())
@@ -45,6 +67,7 @@ function Get-BnqqFindings {
             if ([string]::Equals([string]$file.sha256,[string]$rule.sha256,[StringComparison]::OrdinalIgnoreCase)) {
                 $ruleId='IOC.SHA256'
                 $confidence='high'
+                $severity='high'
                 $title='Exact file hash matches a supplied indicator'
                 $limit='The match establishes file identity. The source and context determine whether it indicates cheating; it does not establish execution.'
                 if ($rule.type -eq 'known_vulnerable_driver') {
@@ -62,6 +85,18 @@ function Get-BnqqFindings {
                     $confidence='publisher_reported'
                     $title='File hash matches a publisher-reported multigame loader'
                     $limit='Single-source publisher attribution. Only a FiveM-specific payload was reported recovered; Valorant functionality is unverified. BNQQ has not independently analyzed this binary sample. File identity does not establish execution, game interaction or cheating during a match.'
+                } elseif ($rule.type -eq 'author_published_historical_valorant_source') {
+                    $ruleId='ARTIFACT.AUTHOR_PUBLISHED_VALORANT_SOURCE'
+                    $severity='medium'
+                    $confidence='author_source_identity'
+                    $title='Exact bytes match author-published historical Valorant source'
+                    $limit='Static identity of a historical source artifact, not a functioning current cheat verdict. The source was not executed, and current game efficacy, anti-cheat evasion and use during a match are not established. Presence may reflect research or development.'
+                } elseif ($rule.type -eq 'author_published_historical_fivem_source') {
+                    $ruleId='ARTIFACT.AUTHOR_PUBLISHED_FIVEM_SOURCE'
+                    $severity='medium'
+                    $confidence='author_source_identity'
+                    $title='Exact bytes match author-published historical FiveM source'
+                    $limit='Static identity of a historical source artifact. It does not establish a working binary, current game efficacy, evasion or execution. Presence may reflect research or development.'
                 }
                 $extraLimit=@([string]$rule.limitations,[string]$rule.limitation) | Where-Object {$_}
                 if ($extraLimit) { $limit+=' '+($extraLimit -join ' ') }
@@ -69,6 +104,12 @@ function Get-BnqqFindings {
                     "Artifact=$($_.kind);name=$($_.name);state=$($_.state);pid=$($_.pid)"
                 })
                 $provenance=@()
+                if ($rule.type -in @('author_published_historical_valorant_source','author_published_historical_fivem_source')) {
+                    $provenance+= "RawSource=$($rule.raw_url)","SourceCommit=$($rule.source_commit)",
+                        "SourceCommitDate=$($rule.source_commit_date)","License=$($rule.license)",
+                        "LicenseSource=$($rule.license_source)","SampleForm=$($rule.sample_form)",
+                        "Validation=$($rule.validation)","GuestValidation=$($rule.guest_validation)"
+                }
                 if ($rule.type -in @('publisher_reported_fivem_cheat_loader','publisher_reported_multigame_loader')) {
                     $acquired=if($null -ne $rule.sample_acquired){[string]$rule.sample_acquired}else{'not_recorded'}
                     $validation=if($rule.validation){[string]$rule.validation}else{'publisher_reported_only'}
@@ -77,7 +118,7 @@ function Get-BnqqFindings {
                     if($rule.payload_games_recovered){$provenance+=("PayloadGamesRecovered="+(@($rule.payload_games_recovered) -join ', '))}
                     if($rule.independent_corroboration){$provenance+=("IndependentCorroboration="+$rule.independent_corroboration)}
                 }
-                New-BnqqFinding $ruleId 'high' $confidence $title $path @(
+                New-BnqqFinding $ruleId $severity $confidence $title $path @(
                     "SHA256=$($file.sha256)","Label=$($rule.label)","Type=$($rule.type)","Source=$($rule.source)"
                     $provenance
                     $observed

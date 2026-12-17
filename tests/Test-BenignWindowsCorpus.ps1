@@ -40,7 +40,7 @@ $baseline.ToArray() | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-P
 $manifest=Join-Path $run 'manifest.json'
 @{samples=$samples.ToArray()} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifest -Encoding UTF8
 $evaluation=Join-Path $run 'evaluation.json'
-$null=& (Join-Path $PSScriptRoot '..\Test-BnqqCorpus.ps1') -ManifestPath $manifest -OutputPath $evaluation -CommunityCheatIndicators -CommunityMultigameIndicators
+$null=& (Join-Path $PSScriptRoot '..\Test-BnqqCorpus.ps1') -ManifestPath $manifest -OutputPath $evaluation -CommunityCheatIndicators -CommunityMultigameIndicators -AuthorSourceIndicators
 $result=Get-Content -Raw -LiteralPath $evaluation | ConvertFrom-Json
 $negative=@($result.metrics | Where-Object {$_.game -eq 'none'})
 if($negative.Count -ne 1 -or $negative[0].evaluated -ne 5 -or $negative[0].true_negative -ne 5 -or $negative[0].false_positive -ne 0){
@@ -52,5 +52,9 @@ foreach($game in @('FiveM','Valorant')){
     }
 }
 Write-Output 'BNQQ Windows benign controls: five observed files, five evaluated, zero CHEAT-rule positives.'
+if(@($result.samples | Where-Object {@($_.heuristic_rule_ids | Where-Object {$_ -like 'ARTIFACT.AUTHOR_PUBLISHED_*_SOURCE'}).Count -gt 0}).Count){
+    throw 'A Windows control incorrectly matched a published-source identity.'
+}
+Write-Output 'Zero historical author-source identity matches on the five Windows controls.'
 Write-Output 'This small Windows-only control set does not measure a population false-positive rate or cheating recall.'
 Write-Output ("Private baseline and reports retained locally: {0}" -f $run)

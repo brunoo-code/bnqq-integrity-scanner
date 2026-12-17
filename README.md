@@ -2,9 +2,9 @@
 
 Windows evidence collection for authorized screenshare review. Built by Bnqq.
 
-The v0.3.1 maintenance release adds persistent scan counters and source-only isolation tooling. See docs/isolation/PROVISIONING.md for the actual preparation state and docs/isolation/SAMPLE-ACCESS.md for sample acquisition requirements. Isolated guest installation and independent cheat sample validation remain incomplete.
+The v0.4 release adds licensed source-artifact identification and an installed offline Windows validation guest. See docs/isolation/GUEST-VALIDATION-v04.md for measured results and limits. Current compiled-cheat efficacy remains unvalidated.
 
-**Current release: v0.3 preview.** The collector runs on Windows and exports JSON plus an HTML evidence report. It includes 20 exact vulnerable-driver hashes, two optional publisher-reported FiveM hashes and one optional source-reported multi-game recovered-module hash. These cheat-related binaries have not been independently acquired or validated by BNQQ. There are no validated functioning Valorant payload signatures, memory injection detection, DMA detection, deleted-file recovery or remote live sessions.
+**Current release: v0.4 preview.** The Windows guest was installed and three licensed historical game-source identities were verified inside it: one FiveM source and two Valorant sources. This is static identification, not a test of current game functionality. The scanner also includes 20 vulnerable-driver hashes and optional publisher-reported loaders. No compiled current cheat, kernel/DMA detector or runtime evasion claim is validated.
 
 ## Run
 
@@ -29,6 +29,8 @@ The default driver feed is in config/driver-indicators.json; its source revision
 The separate -CommunityMultigameIndicators source attributes a Phase.uno module to a publisher report. Only a FiveM-specific payload was recovered in that report; functioning Valorant coverage is unverified. The file hash cannot detect a memory-only module. See docs/research/VALORANT-VALIDATION-v03.md.
 
 For an authorized, independently labelled local corpus, Test-BnqqCorpus.ps1 verifies actual sample identity before producing evaluation counts. Empty game corpora remain not_evaluated. See docs/CORPUS-VALIDATION.md. Existing automated tests are not a real-cheat validation corpus.
+
+Historical game source identification is enabled in the GUI and can be disabled. The CLI option is -AuthorSourceIndicators. Its ARTIFACT.* findings identify the exact published bytes even after a filename change. They are separate from CHEAT.* verdicts and do not count as current-cheat true positives. Sources may legitimately be present for research or development.
 
 ## CLI
 

@@ -5,6 +5,7 @@ param(
     [string]$Indicators,
     [switch]$CommunityCheatIndicators,
     [switch]$CommunityMultigameIndicators,
+    [switch]$AuthorSourceIndicators,
     [switch]$Deep,
     [switch]$SkipSignatures,
     [string[]]$ScanPath = @(),
@@ -70,6 +71,13 @@ if($CommunityCheatIndicators){
 if($CommunityMultigameIndicators){
     $feedPaths += [pscustomobject]@{kind='publisher_reported_multigame';path=(Join-Path $PSScriptRoot 'config\community-multigame-indicators.json')}
 }
+if($AuthorSourceIndicators){
+    $feedPaths += [pscustomobject]@{kind='author_published_historical_valorant_source';path=(Join-Path $PSScriptRoot 'config\author-source-indicators.json')}
+    $fivemSourceFeed=Join-Path $PSScriptRoot 'config\fivem-author-source-indicators.json'
+    if(Test-Path -LiteralPath $fivemSourceFeed){
+        $feedPaths += [pscustomobject]@{kind='author_published_historical_fivem_source';path=$fivemSourceFeed}
+    } else { Add-Coverage 'author_published_historical_fivem_source' 'skipped' 'No authorized FiveM source feed is bundled' }
+}
 foreach($feed in $feedPaths){
     Write-Host ("[BNQQ] Loading indicator feed: {0}" -f $feed.kind)
     try{
@@ -89,6 +97,7 @@ foreach($feed in $feedPaths){
 }
 if(-not $CommunityCheatIndicators){Add-Coverage 'publisher_reported_fivem' 'skipped' 'Use -CommunityCheatIndicators to enable the separately attributed publisher-reported feed'}
 if(-not $CommunityMultigameIndicators){Add-Coverage 'publisher_reported_multigame' 'skipped' 'Use -CommunityMultigameIndicators to enable publisher-reported multigame attribution; Valorant functionality remains unverified'}
+if(-not $AuthorSourceIndicators){Add-Coverage 'author_published_historical_valorant_source' 'skipped' 'Use -AuthorSourceIndicators to identify exact historical source artifacts; current Valorant functionality remains unverified'}
 
 Invoke-BnqqCollector 'processes' {
     foreach ($p in Get-CimInstance Win32_Process -OperationTimeoutSec $CimTimeoutSeconds) {
@@ -314,3 +323,6 @@ if (Test-Path -LiteralPath $renderer) {
     }
 }
 $reportFile
+Write-Host ("[BNQQ] Coverage gaps: {0}" -f @($coverage.ToArray() | Where-Object {$_.status -in @('failed','partial')}).Count)
+$analysisStatus=if(@($coverage.ToArray() | Where-Object {$_.collector -eq 'analysis' -and $_.status -eq 'complete'}).Count -eq 1){'complete'}else{'incomplete'}
+Write-Host ("[BNQQ] Analysis status: {0}" -f $analysisStatus)

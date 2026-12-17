@@ -6,7 +6,8 @@ param(
     [string]$ScanReport,
     [string]$Indicators,
     [switch]$CommunityCheatIndicators,
-    [switch]$CommunityMultigameIndicators
+    [switch]$CommunityMultigameIndicators,
+    [switch]$AuthorSourceIndicators
 )
 $ErrorActionPreference='Stop'
 $manifest=Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
@@ -56,6 +57,7 @@ if(-not $ScanReport -and $eligible.Count){
     if($Indicators){$arguments.Indicators=$Indicators}
     if($CommunityCheatIndicators){$arguments.CommunityCheatIndicators=$true}
     if($CommunityMultigameIndicators){$arguments.CommunityMultigameIndicators=$true}
+    if($AuthorSourceIndicators){$arguments.AuthorSourceIndicators=$true}
     $null=& (Join-Path $PSScriptRoot 'Scan-BnqqIntegrity.ps1') @arguments
     $ScanReport=(Get-ChildItem -LiteralPath $scanDir -Filter '*.json' -File | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).FullName
 }

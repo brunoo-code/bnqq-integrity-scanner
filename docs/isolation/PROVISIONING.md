@@ -1,5 +1,7 @@
 # Isolated host preparation
 
+Historical initial-provisioning record. The v0.4 Windows installation and static-source validation are recorded in GUEST-VALIDATION-v04.md.
+
 Initialize-BnqqIsolation.ps1 requires administrator access and creates only a new, fixed-name BNQQ-Trace-Isolated-01 virtual machine. It refuses to modify an existing VM of that name or overwrite an existing disk. Existing gaming, driver and release-QA VMs are not used as sample targets.
 
 The new VM has 4 GiB RAM, two vCPUs, a dedicated 64 GiB dynamic VHDX, generation 2 firmware, Secure Boot and local vTPM. The default NIC is removed and all integration services are disabled. The VM is left off.

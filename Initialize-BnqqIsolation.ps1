@@ -48,7 +48,7 @@ $report=[ordered]@{
             network_adapters=@(Get-VMNetworkAdapter -VMName $vmName).Count
             integration_services=@(Get-VMIntegrationService -VMName $vmName|Select-Object Name,Enabled)
             disks=@(Get-VMHardDiskDrive -VMName $vmName|Select-Object Path,DiskNumber)
-            phase='blank_guest_unprovisioned';sample_import_allowed=$false
+            phase=if($created){'blank_guest_unprovisioned'}else{'guest_state_unverified'};sample_import_allowed=$false
         }
     }else{$null}
     limitations=@('Blank VM has no guest OS and is not ready for sample import.','Use basic console only; enhanced RDP sessions can share clipboard and drives.','No untrusted binary is fetched, transferred or executed by this script.','Host Hyper-V patching and guest hardening must be verified before sample use.','A dynamic 64 GiB disk can consume host storage; monitor the host free-space reserve.')

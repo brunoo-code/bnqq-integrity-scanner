@@ -1,5 +1,7 @@
 # Remaining operational prerequisites
 
+This records the pre-v0.4 preparation state. The guest OS is now installed; see GUEST-VALIDATION-v04.md. Suspicious-binary admission and current compiled-cheat efficacy remain unvalidated.
+
 Observed preparation: new VM created, off, no NIC, integrations disabled; offline gate refuses sample import because the guest OS and clean baseline are not provisioned. Existing VMs were left intact.
 
 Storage measured approximately 48 GiB free on C: and 12 GiB on D:. Provisioner reserves 30 GiB before creation; the small new dynamic disk does not mean a full guest and its checkpoints fit within that reserve. No old ISOs, user files or existing VMs were deleted to make room.

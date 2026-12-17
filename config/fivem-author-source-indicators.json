@@ -1,0 +1,29 @@
+{
+  "schema": "bnqq.indicators.v1",
+  "description": "Exact identity of a publicly published, MIT-licensed historical FiveM external-source artifact. No binary or current game efficacy is certified.",
+  "indicators": [
+    {
+      "sha256": "65c3abf90a6e2a5cf34804f154e25b61fac6520e272871bb6283d4c735b7d62f",
+      "label": "Pridestike/Fivem esp.cpp (historical published game-specific ESP source)",
+      "type": "author_published_historical_fivem_source",
+      "source": "https://github.com/Pridestike/Fivem/blob/abbd083c8bc6718e8f3ade1a7ed7209109492742/gta_external/esp/esp.cpp",
+      "raw_url": "https://raw.githubusercontent.com/Pridestike/Fivem/abbd083c8bc6718e8f3ade1a7ed7209109492742/gta_external/esp/esp.cpp",
+      "source_commit": "abbd083c8bc6718e8f3ade1a7ed7209109492742",
+      "source_commit_date": "2022-12-01T11:41:26Z",
+      "license": "MIT",
+      "license_source": "https://github.com/Pridestike/Fivem/blob/abbd083c8bc6718e8f3ade1a7ed7209109492742/LICENSE",
+      "validation": "published_source_identity_verified",
+      "game": "FiveM",
+      "sample_form": "cpp_source",
+      "size_bytes": 14669,
+      "source_bytes_retrieved_in_memory": true,
+      "guest_validation": "offline_windows_static_identity_passed",
+      "guest_validation_date": "2026-12-17",
+      "source_execution_performed": false,
+      "current_game_efficacy_validated": false,
+      "reviewed_utc": "2026-12-17",
+      "attribution": "Maintainer-published repository; original authorship is not independently certified.",
+      "limitations": "Historical game-specific ESP source from a FiveM external repository, including game-entity and world-projection context. The repository publishes an MIT license; original authorship is not independently certified and the license credits Alper. Matching bytes identify this published file only; legitimate researchers can possess it. The match does not establish a running cheat, current FiveM compatibility, compiled derivatives or a player's game use. No code was compiled or executed."
+    }
+  ]
+}
