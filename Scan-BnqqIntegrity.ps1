@@ -3,6 +3,7 @@
 param(
     [string]$OutputPath,
     [string]$Indicators,
+    [switch]$CommunityCheatIndicators,
     [switch]$Deep,
     [switch]$SkipSignatures,
     [string[]]$ScanPath = @(),
@@ -21,6 +22,8 @@ $artifacts = [Collections.Generic.List[object]]::new()
 $coverage = [Collections.Generic.List[object]]::new()
 $paths = @{}
 $platform = [ordered]@{}
+$feedSelection = [Collections.Generic.List[object]]::new()
+$indicatorRows = [Collections.Generic.List[object]]::new()
 
 function Add-Coverage([string]$Name,[string]$Status,[string]$Message='') {
     $coverage.Add([pscustomobject]@{collector=$Name; status=$Status; error=$Message})
@@ -55,6 +58,32 @@ function Invoke-BnqqCollector([string]$Name,[scriptblock]$Collect) {
     try { & $Collect; Add-Coverage $Name 'complete' }
     catch { Add-Coverage $Name 'failed' $_.Exception.Message }
 }
+
+$feedPaths=@(
+    [pscustomobject]@{kind='custom';path=$Indicators},
+    [pscustomobject]@{kind='known_vulnerable_drivers';path=(Join-Path $PSScriptRoot 'config\driver-indicators.json')}
+)
+if($CommunityCheatIndicators){
+    $feedPaths += [pscustomobject]@{kind='publisher_reported_fivem';path=(Join-Path $PSScriptRoot 'config\community-cheat-indicators.json')}
+}
+foreach($feed in $feedPaths){
+    Write-Host ("[BNQQ] Loading indicator feed: {0}" -f $feed.kind)
+    try{
+        $content=Get-Content -Raw -LiteralPath $feed.path -ErrorAction Stop | ConvertFrom-Json
+        if($null -eq $content.indicators){throw 'Feed must contain an indicators array'}
+        # Reject an invalid feed atomically; it must not disable the other feeds.
+        Import-Module (Join-Path $PSScriptRoot 'Bnqq.Analysis.psm1') -Force
+        $null=Get-BnqqFindings -Files @() -Indicators $content
+        $feedHash=(Get-FileHash -LiteralPath $feed.path -Algorithm SHA256).Hash
+        foreach($row in @($content.indicators)){if($null -ne $row){$indicatorRows.Add($row)}}
+        $feedSelection.Add([pscustomobject]@{kind=$feed.kind;path=$feed.path;status='loaded';count=@($content.indicators).Count;sha256=$feedHash})
+        Add-Coverage ("indicator_feed:{0}" -f $feed.kind) 'complete'
+    }catch{
+        $feedSelection.Add([pscustomobject]@{kind=$feed.kind;path=$feed.path;status='failed';count=0;sha256=$null})
+        Add-Coverage ("indicator_feed:{0}" -f $feed.kind) 'failed' $_.Exception.Message
+    }
+}
+if(-not $CommunityCheatIndicators){Add-Coverage 'publisher_reported_fivem' 'skipped' 'Use -CommunityCheatIndicators to enable the separately attributed publisher-reported feed'}
 
 Invoke-BnqqCollector 'processes' {
     foreach ($p in Get-CimInstance Win32_Process -OperationTimeoutSec $CimTimeoutSeconds) {
@@ -180,12 +209,15 @@ try {
         param([string[]]$Selected,[bool]$Skip)
         $ErrorActionPreference='Stop'
         foreach ($path in $Selected) {
-            $r=[ordered]@{path=$path;exists=$false;extension=[IO.Path]::GetExtension($path).ToLowerInvariant();sha256=$null;signature_status='Unavailable';signer=$null;company=$null;original_filename=$null;pe_image=$null;size=$null;errors=@()}
+            $r=[ordered]@{path=$path;exists=$false;extension=[IO.Path]::GetExtension($path).ToLowerInvariant();sha256=$null;signature_status='Unavailable';signer=$null;company=$null;original_filename=$null;pe_image=$null;size=$null;created_utc=$null;modified_utc=$null;inspection_started_utc=[DateTime]::UtcNow.ToString('o');inspection_completed_utc=$null;stable_snapshot=$false;errors=@()}
             try {
                 $f=Get-Item -LiteralPath $path -ErrorAction Stop
                 if ($f.PSIsContainer) { throw 'Path is a directory' }
                 $r.exists=$true; $r.size=$f.Length
                 $beforeWrite=$f.LastWriteTimeUtc
+                $beforeCreation=$f.CreationTimeUtc
+                $r.created_utc=$beforeCreation.ToString('o')
+                $r.modified_utc=$beforeWrite.ToString('o')
                 $r.company=$f.VersionInfo.CompanyName; $r.original_filename=$f.VersionInfo.OriginalFilename
                 $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
                 try {
@@ -205,19 +237,37 @@ try {
                     if ($s.SignerCertificate) { $r.signer=$s.SignerCertificate.Subject }
                 }
                 $after=Get-Item -LiteralPath $path
-                if ($after.Length -ne $r.size -or $after.LastWriteTimeUtc -ne $beforeWrite) {
+                if ($after.Length -ne $r.size -or $after.LastWriteTimeUtc -ne $beforeWrite -or $after.CreationTimeUtc -ne $beforeCreation) {
                     $r.errors+='File changed during inspection; evidence is not a stable snapshot'
                     $r.sha256=$null
-                }
-            } catch { $r.errors+=$_.Exception.Message }
+                    $r.signature_status='Unavailable';$r.signer=$null;$r.pe_image=$null;$r.company=$null;$r.original_filename=$null
+                } else {$r.stable_snapshot=$true}
+            } catch {
+                $r.errors+=$_.Exception.Message
+                # Failed inspection cannot leave a partially trusted hash or signature.
+                $r.sha256=$null;$r.signature_status='Unavailable';$r.signer=$null;$r.pe_image=$null
+            }
+            $r.inspection_completed_utc=[DateTime]::UtcNow.ToString('o')
             [pscustomobject]$r
         }
     }
-    $finished=Wait-Job -Job $worker -Timeout $FileBudgetSeconds
-    if (-not $finished) { Stop-Job -Job $worker; Add-Coverage 'files' 'partial' 'Inspection budget exceeded; unchecked files are not cleared' }
-    elseif ($worker.State -ne 'Completed') { Add-Coverage 'files' 'failed' ([string]$worker.ChildJobs[0].JobStateInfo.Reason) }
+    $received=[Collections.Generic.List[object]]::new()
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    while($worker.State -in @('NotStarted','Running') -and $timer.Elapsed.TotalSeconds -lt $FileBudgetSeconds){
+        $null=Wait-Job -Job $worker -Timeout 1
+        foreach($record in @(Receive-Job -Job $worker -ErrorAction Continue)){
+            $received.Add($record)
+            Write-Host ("[BNQQ] File {0}/{1}: {2}" -f $received.Count,$selected.Count,$record.path)
+        }
+    }
+    $finished=$worker.State -eq 'Completed'
+    if ($worker.State -eq 'Failed') { Add-Coverage 'files' 'failed' ([string]$worker.ChildJobs[0].JobStateInfo.Reason) }
+    elseif (-not $finished) { Stop-Job -Job $worker; Add-Coverage 'files' 'partial' 'Inspection budget exceeded; unchecked files are not cleared' }
     else { Add-Coverage 'files' 'complete' }
-    $files=@(Receive-Job -Job $worker -ErrorAction Continue | Select-Object path,exists,extension,sha256,signature_status,signer,company,original_filename,pe_image,size,errors)
+    foreach($record in @(Receive-Job -Job $worker -ErrorAction Continue)){$received.Add($record)}
+    $files=@($received.ToArray() | Select-Object path,exists,extension,sha256,signature_status,signer,company,original_filename,pe_image,size,created_utc,modified_utc,inspection_started_utc,inspection_completed_utc,stable_snapshot,errors)
+    $fileErrors=@($files | Where-Object {@($_.errors).Count -gt 0})
+    if($fileErrors.Count){Add-Coverage 'file_inspection_errors' 'partial' ("{0} files could not be fully inspected; review per-file errors" -f $fileErrors.Count)}
 } catch { Add-Coverage 'files' 'failed' $_.Exception.Message }
 finally { if ($worker) { Remove-Job -Job $worker -Force -ErrorAction SilentlyContinue } }
 
@@ -226,8 +276,7 @@ $analysis=Join-Path $PSScriptRoot 'Bnqq.Analysis.psm1'
 if (Test-Path -LiteralPath $analysis) {
     Invoke-BnqqCollector 'analysis' {
         Import-Module $analysis -Force
-        $indicatorData=$null
-        if (Test-Path -LiteralPath $Indicators) { $indicatorData=Get-Content -LiteralPath $Indicators -Raw | ConvertFrom-Json }
+        $indicatorData=[pscustomobject]@{indicators=$indicatorRows.ToArray()}
         $script:findings=@(Get-BnqqFindings -Files $files -Artifacts $artifacts.ToArray() -Indicators $indicatorData)
     }
 } else { Add-Coverage 'analysis' 'skipped' 'Analysis module unavailable' }
@@ -238,7 +287,7 @@ $principal=New-Object Security.Principal.WindowsPrincipal($identity)
 $report=[ordered]@{
     schema='bnqq.integrity.v3';generated_utc=[DateTime]::UtcNow.ToString('o')
     elevated=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-    platform=$platform;coverage=$coverage.ToArray();files=$files;artifacts=$artifacts.ToArray()
+    platform=$platform;coverage=$coverage.ToArray();files=$files;artifacts=$artifacts.ToArray();indicator_feeds=$feedSelection.ToArray()
     events=$events;findings=$findings
     summary=[ordered]@{observed_paths=$paths.Count;inspected_files=$files.Count;artifacts=$artifacts.Count;findings=$findings.Count}
     limitations=@('A local snapshot cannot establish absence of cheats.','DMA activity, protected process memory and malicious kernel concealment are outside this collector.','Signature status is file evidence, not a verdict. Catalog trust may require additional verification.')

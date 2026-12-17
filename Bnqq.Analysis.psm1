@@ -15,6 +15,7 @@ function Get-BnqqFindings {
         [object]$Indicators
     )
     $rules=@()
+    $seen=@{}
     if ($null -ne $Indicators) {
         foreach($indicator in @($Indicators.indicators)) {
             if ($null -eq $indicator) { continue }
@@ -24,7 +25,15 @@ function Get-BnqqFindings {
                 [string]::IsNullOrWhiteSpace([string]$indicator.type)) {
                 throw 'Invalid indicator: sha256, source, label and type are required.'
             }
-            $rules+= $indicator
+            if ($indicator.type -in @('known_vulnerable_driver','publisher_reported_fivem_cheat_loader')) {
+                $sourceUri=$null
+                if (-not [Uri]::TryCreate([string]$indicator.source,[UriKind]::Absolute,[ref]$sourceUri) -or
+                    $sourceUri.Scheme -ne 'https' -or [string]::IsNullOrWhiteSpace($sourceUri.Host)) {
+                    throw 'Sourced driver and cheat indicators require an absolute HTTPS provenance URL.'
+                }
+            }
+            $key=(([string]$indicator.sha256).ToLowerInvariant()+'|'+([string]$indicator.source).ToLowerInvariant())
+            if (-not $seen.ContainsKey($key)) { $rules+= $indicator; $seen[$key]=$true }
         }
     }
     foreach($file in $Files) {
@@ -34,9 +43,30 @@ function Get-BnqqFindings {
         $links=@($Artifacts | Where-Object { [string]::Equals([string]$_.path,$path,[StringComparison]::OrdinalIgnoreCase) })
         foreach($rule in $rules) {
             if ([string]::Equals([string]$file.sha256,[string]$rule.sha256,[StringComparison]::OrdinalIgnoreCase)) {
-                New-BnqqFinding 'IOC.SHA256' 'high' 'high' 'Exact file hash matches a supplied indicator' $path @(
+                $ruleId='IOC.SHA256'
+                $confidence='high'
+                $title='Exact file hash matches a supplied indicator'
+                $limit='The match establishes file identity. The source and context determine whether it indicates cheating; it does not establish execution.'
+                if ($rule.type -eq 'known_vulnerable_driver') {
+                    $ruleId='DRIVER.KNOWN_VULNERABLE_HASH'
+                    $confidence='catalogue_reported'
+                    $title='File hash matches a catalogued vulnerable driver version'
+                    $limit='The catalogue attributes this file version as vulnerable. Presence does not establish driver loading, exploitation or cheating. On-disk bytes do not establish the bytes currently in kernel memory.'
+                } elseif ($rule.type -eq 'publisher_reported_fivem_cheat_loader') {
+                    $ruleId='CHEAT.PUBLISHER_REPORTED_FIVEM_HASH'
+                    $confidence='publisher_reported'
+                    $title='File hash matches a publisher-reported FiveM cheat loader'
+                    $limit='Publisher-reported attribution; BNQQ has not independently analyzed this binary sample. Identity does not establish execution, game interaction or cheating during a match.'
+                }
+                $extraLimit=@([string]$rule.limitations,[string]$rule.limitation) | Where-Object {$_}
+                if ($extraLimit) { $limit+=' '+($extraLimit -join ' ') }
+                $observed=@($links | ForEach-Object {
+                    "Artifact=$($_.kind);name=$($_.name);state=$($_.state);pid=$($_.pid)"
+                })
+                New-BnqqFinding $ruleId 'high' $confidence $title $path @(
                     "SHA256=$($file.sha256)","Label=$($rule.label)","Type=$($rule.type)","Source=$($rule.source)"
-                ) 'The match establishes file identity. The source and context determine whether it indicates cheating; it does not establish execution.'
+                    $observed
+                ) $limit
             }
         }
         if ($signature -eq 'HashMismatch') {

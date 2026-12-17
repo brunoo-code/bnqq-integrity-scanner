@@ -2,7 +2,7 @@
 
 Windows evidence collection for authorized screenshare review. Built by Bnqq.
 
-**Current release: preview.** The collector runs on Windows and exports JSON plus an HTML evidence report. It does not yet include validated FiveM/Valorant cheat signatures, memory injection detection, DMA detection, deleted-file recovery or remote live sessions.
+**Current release: v0.2 preview.** The collector runs on Windows and exports JSON plus an HTML evidence report. It includes 20 exact vulnerable-driver hashes from a pinned LOLDrivers source and an optional feed of two publisher-reported FiveM loader hashes. The two loader binaries have not been independently acquired or validated by BNQQ. There are no validated Valorant cheat signatures, memory injection detection, DMA detection, deleted-file recovery or remote live sessions.
 
 ## Run
 
@@ -22,20 +22,24 @@ The EXE is a compiled Windows interface around the supplied inspectable PowerShe
 
 Processes, drivers, services, autoruns, task actions, selected folder files and optional game modules provide artifact context. Secure Boot, TPM, Device Guard and optional Code Integrity events provide platform context. Collector failures, timeouts and file budgets remain visible.
 
-No cheat indicators ship by default. Add only independently verified hashes with source, label and type to config/indicators.json. Do not use synthetic test hashes as real detections.
+The default driver feed is in config/driver-indicators.json; its source revision and limitations are recorded. Optional publisher-reported FiveM attribution is in config/community-cheat-indicators.json. Enable it explicitly in the UI or with -CommunityCheatIndicators. The report distinguishes its source confidence from file identity and observed process/driver state. Add custom hashes with source, label and type to config/indicators.json. Never use synthetic test hashes as real detections.
 
 ## CLI
 
     .\Scan-BnqqIntegrity.ps1 -ScanPath 'C:\AuthorizedFolder' -MaxFiles 300
     .\Scan-BnqqIntegrity.ps1 -Deep -FileBudgetSeconds 120
+    .\Scan-BnqqIntegrity.ps1 -CommunityCheatIndicators -ScanPath 'C:\AuthorizedFolder'
     .\Render-BnqqReport.ps1 -InputPath .\reports\scan.json
+    .\Compare-BnqqReports.ps1 -Before .\before.json -After .\after.json -OutputPath .\changes.json
+
+Comparison reports distinguish changed file hashes from paths newly observed or no longer observed. Missing observations can reflect collection budgets; they do not establish deletion.
 
 The scan has explicit budgets. A short scan may leave many files unchecked. Signing checks can use Windows certificate trust services; there is no BNQQ upload endpoint. Command lines, browser history, account tokens and process memory dumps are not collected.
 
 ## Build and verify
 
     powershell.exe -NoProfile -File .\Build-BnqqTrace.ps1
-    powershell.exe -NoProfile -File .\tests\Test-Analysis.ps1
+    Get-ChildItem .\tests\Test-*.ps1 | ForEach-Object { & $_.FullName }
 
 Build uses the .NET Framework C# compiler included with Windows. Source is available for review. The portable EXE is not Authenticode signed. Review local reports before sharing; paths and names can identify a person.
 

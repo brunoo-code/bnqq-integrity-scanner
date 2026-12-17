@@ -1,0 +1,26 @@
+{
+  "schema": "bnqq.indicators.v1",
+  "description": "Optional publisher-reported FiveM loader hashes. Source text checked 2026-12-17. Binary samples were not acquired or independently analyzed by BNQQ.",
+  "indicators": [
+    {
+      "sha256": "65922561c8304fadf5d01c50ca7375f9b2b8afbd2aebac4202657b930d214558",
+      "label": "Susano Setup.exe (publisher-reported FiveM loader)",
+      "type": "publisher_reported_fivem_cheat_loader",
+      "source": "https://clubhouseac.com/research/susano-setup-exe",
+      "confidence": "publisher_reported",
+      "validation": "source_text_checked_not_independently_sample_verified",
+      "reviewed_utc": "2026-12-17",
+      "limitations": "Single-source attribution. A match establishes file identity against a reported hash, not execution, game interaction, cheating during a match, or coverage of other builds."
+    },
+    {
+      "sha256": "4c43f0b310b960623002a60d53f5462fc8595b95c0004adae3118f5edfecea8f",
+      "label": "Susano Setup_1.exe (publisher-reported FiveM loader)",
+      "type": "publisher_reported_fivem_cheat_loader",
+      "source": "https://clubhouseac.com/research/susano-setup-exe",
+      "confidence": "publisher_reported",
+      "validation": "source_text_checked_not_independently_sample_verified",
+      "reviewed_utc": "2026-12-17",
+      "limitations": "Single-source attribution. A match establishes file identity against a reported hash, not execution, game interaction, cheating during a match, or coverage of other builds."
+    }
+  ]
+}

@@ -1,0 +1,321 @@
+{
+  "schema": "bnqq.indicators.v1",
+  "description": "Pinned curated LOLDrivers metadata: vulnerable-driver identities, never cheat verdicts.",
+  "source_url": "https://raw.githubusercontent.com/magicsword-io/LOLDrivers/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/loldrivers.io/content/api/drivers.json",
+  "source_commit": "1c30dbea02b2ab130f4d80740a1a8eb78690adc9",
+  "source_utf8_sha256": "bfb5b2de8610d107dbff6819fd761317d7dce19dac73acc68a6947345905f00f",
+  "retrieved_date": "2026-12-17",
+  "license": "Apache-2.0",
+  "indicators": [
+    {
+      "sha256": "4429f32db1cc70567919d7d47b844a91cf1329a6cd116f582305f3b7b60cd60b",
+      "label": "iqvw64e.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/1d2cdef1-de44-4849-80e5-e2fa288df681.yaml",
+      "source_record": "1d2cdef1-de44-4849-80e5-e2fa288df681",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://www.crowdstrike.com/blog/scattered-spider-attempts-to-avoid-detection-with-bring-your-own-vulnerable-driver-tactic/",
+        "https://expel.com/blog/well-that-escalated-quickly-how-a-red-team-went-from-domain-user-to-kernel-memory/",
+        "https://github.com/Exploitables/CVE-2015-2291",
+        "https://github.com/Tare05/Intel-CVE-2015-2291",
+        "https://github.com/TheCruZ/kdmapper",
+        "https://gist.github.com/k4nfr3/af970e7facb09195e56f2112e1c9549c",
+        "https://blog.talosintelligence.com/ignore-all-instructions-and-read-this-blog-the-state-of-ai-analysis-evasion-in-malware/"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "0ee5067ce48883701824c5b1ad91695998916a3702cf8086962fbe58af74b2d6",
+      "label": "asio.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/2651f5c4-d9e1-4b06-92be-e9e7313f87c4.yaml",
+      "source_record": "2651f5c4-d9e1-4b06-92be-e9e7313f87c4",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/namazso/physmem_drivers",
+        "https://gist.github.com/mgraeber-rc/1bde6a2a83237f17b463d051d32e802c",
+        "https://github.com/magicsword-io/LOLDrivers/issues/295",
+        "https://github.com/fluffycats31/vulnerable-drivers",
+        "https://aka.ms/VulnerableDriverBlockList",
+        "https://medium.com/@drop_tables/cve-2026-8070-chaining-an-access-control-bypass-and-whitelist-logic-flaw-in-asio3-sys-cd6d960edd3a",
+        "https://talosintelligence.com/vulnerability_reports/TALOS-2025-2144",
+        "https://talosintelligence.com/vulnerability_reports/TALOS-2025-2150",
+        "https://www.asus.com/security-advisory"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "1afa03118f87b62c59a97617e595ebb26dde8dbdd16ee47ef3ddd1097c30ef6a",
+      "label": "asio.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/2651f5c4-d9e1-4b06-92be-e9e7313f87c4.yaml",
+      "source_record": "2651f5c4-d9e1-4b06-92be-e9e7313f87c4",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/namazso/physmem_drivers",
+        "https://gist.github.com/mgraeber-rc/1bde6a2a83237f17b463d051d32e802c",
+        "https://github.com/magicsword-io/LOLDrivers/issues/295",
+        "https://github.com/fluffycats31/vulnerable-drivers",
+        "https://aka.ms/VulnerableDriverBlockList",
+        "https://medium.com/@drop_tables/cve-2026-8070-chaining-an-access-control-bypass-and-whitelist-logic-flaw-in-asio3-sys-cd6d960edd3a",
+        "https://talosintelligence.com/vulnerability_reports/TALOS-2025-2144",
+        "https://talosintelligence.com/vulnerability_reports/TALOS-2025-2150",
+        "https://www.asus.com/security-advisory"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "03e0581432f5c8cc727a8aa387f5b69ff84d38d0df6f1226c19c6e960a81e1e9",
+      "label": "rtcore64.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/275c80c5-a67c-4536-b29e-4e481242cb01.yaml",
+      "source_record": "275c80c5-a67c-4536-b29e-4e481242cb01",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://www.microsoft.com/en-us/wdsi/threats/malware-encyclopedia-description?Name=VulnerableDriver%3AWin32%2FRtcore64"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "0466dac557ee161503f5dfbd3549f81ec760c3d6c7c4363a21a03e7a3f66aca8",
+      "label": "rtcore64.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/275c80c5-a67c-4536-b29e-4e481242cb01.yaml",
+      "source_record": "275c80c5-a67c-4536-b29e-4e481242cb01",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://www.microsoft.com/en-us/wdsi/threats/malware-encyclopedia-description?Name=VulnerableDriver%3AWin32%2FRtcore64"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "31f4cfb4c71da44120752721103a16512444c13c2ac2d857a7e6f13cb679b427",
+      "label": "gdrv.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/2bea1bca-753c-4f09-bc9f-566ab0193f4a.yaml",
+      "source_record": "2bea1bca-753c-4f09-bc9f-566ab0193f4a",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/hoangprod/DanSpecial",
+        "https://github.com/namazso/physmem_drivers",
+        "https://www.secureauth.com/labs/advisories/gigabyte-drivers-elevation-privilege-vulnerabilities",
+        "https://medium.com/@fsx30/weaponizing-vulnerable-driver-for-privilege-escalation-gigabyte-edition-e73ee523598b",
+        "https://github.com/namazso/physmem_drivers",
+        "https://github.com/hmnthabit/CVE-2018-19320-LPE",
+        "https://www.gigabyte.com/us/security/security-advisory/1801"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "ff6729518a380bf57f1bc6f1ec0aa7f3012e1618b8d9b0f31a61d299ee2b4339",
+      "label": "gdrv.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/2bea1bca-753c-4f09-bc9f-566ab0193f4a.yaml",
+      "source_record": "2bea1bca-753c-4f09-bc9f-566ab0193f4a",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/hoangprod/DanSpecial",
+        "https://github.com/namazso/physmem_drivers",
+        "https://www.secureauth.com/labs/advisories/gigabyte-drivers-elevation-privilege-vulnerabilities",
+        "https://medium.com/@fsx30/weaponizing-vulnerable-driver-for-privilege-escalation-gigabyte-edition-e73ee523598b",
+        "https://github.com/namazso/physmem_drivers",
+        "https://github.com/hmnthabit/CVE-2018-19320-LPE",
+        "https://www.gigabyte.com/us/security/security-advisory/1801"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "092d04284fdeb6762e65e6ac5b813920d6c69a5e99d110769c5c1a78e11c5ba0",
+      "label": "gdrv.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/613b8509-18c0-4720-b489-736776b6713e.yaml",
+      "source_record": "613b8509-18c0-4720-b489-736776b6713e",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "0ce40a2cdd3f45c7632b858e8089ddfdd12d9acb286f2015a4b1b0c0346a572c",
+      "label": "gdrv.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/613b8509-18c0-4720-b489-736776b6713e.yaml",
+      "source_record": "613b8509-18c0-4720-b489-736776b6713e",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "3ec5ad51e6879464dfbccb9f4ed76c6325056a42548d5994ba869da9c4c039a8",
+      "label": "winring0.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/7bb5ff05-25f8-410d-ae99-c8e8f082d24f.yaml",
+      "source_record": "7bb5ff05-25f8-410d-ae99-c8e8f082d24f",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/namazso/physmem_drivers",
+        "https://github.com/eclypsium/Screwed-Drivers/blob/master/DRIVERS.md",
+        "https://github.com/fluffycats31/vulnerable-drivers",
+        "https://aka.ms/VulnerableDriverBlockList"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "47eaebc920ccf99e09fc9924feb6b19b8a28589f52783327067c9b09754b5e84",
+      "label": "winring0.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/7bb5ff05-25f8-410d-ae99-c8e8f082d24f.yaml",
+      "source_record": "7bb5ff05-25f8-410d-ae99-c8e8f082d24f",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/namazso/physmem_drivers",
+        "https://github.com/eclypsium/Screwed-Drivers/blob/master/DRIVERS.md",
+        "https://github.com/fluffycats31/vulnerable-drivers",
+        "https://aka.ms/VulnerableDriverBlockList"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "38c18db050b0b2b07f657c03db1c9595febae0319c746c3eede677e21cd238b0",
+      "label": "eneio64.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/90ecbbf7-b02f-424d-8b7d-56cc9e3b5873.yaml",
+      "source_record": "90ecbbf7-b02f-424d-8b7d-56cc9e3b5873",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "9ee33ffd80611a13779df6286c1e04d3c151f1e2f65e3d664a08997fcd098ef3",
+      "label": "eneio64.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/90ecbbf7-b02f-424d-8b7d-56cc9e3b5873.yaml",
+      "source_record": "90ecbbf7-b02f-424d-8b7d-56cc9e3b5873",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "9fc29480407e5179aa8ea41682409b4ea33f1a42026277613d6484e5419de374",
+      "label": "eneio64.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/9b65dba4-81a0-48cc-8ff0-a4f353881062.yaml",
+      "source_record": "9b65dba4-81a0-48cc-8ff0-a4f353881062",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://gist.github.com/k4nfr3/af970e7facb09195e56f2112e1c9549c"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "0296e2ce999e67c76352613a718e11516fe1b0efc3ffdb8918fc999dd76a73a5",
+      "label": "dbutil_2_3.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/a4eabc75-edf6-4b74-9a24-6a26187adabf.yaml",
+      "source_record": "a4eabc75-edf6-4b74-9a24-6a26187adabf",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/namazso/physmem_drivers",
+        "https://www.sentinelone.com/labs/cve-2021-21551-hundreds-of-millions-of-dell-computers-at-risk-due-to-multiple-bios-driver-privilege-escalation-flaws/",
+        "https://www.dell.com/support/kbdoc/en-us/000186019/dsa-2021-088-dell-client-platform-security-update-for-an-insufficient-access-control-vulnerability-in-the-dell-dbutil-driver"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "87e38e7aeaaaa96efe1a74f59fca8371de93544b7af22862eb0e574cec49c7c3",
+      "label": "dbutil_2_3.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/a4eabc75-edf6-4b74-9a24-6a26187adabf.yaml",
+      "source_record": "a4eabc75-edf6-4b74-9a24-6a26187adabf",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/namazso/physmem_drivers",
+        "https://www.sentinelone.com/labs/cve-2021-21551-hundreds-of-millions-of-dell-computers-at-risk-due-to-multiple-bios-driver-privilege-escalation-flaws/",
+        "https://www.dell.com/support/kbdoc/en-us/000186019/dsa-2021-088-dell-client-platform-security-update-for-an-insufficient-access-control-vulnerability-in-the-dell-dbutil-driver"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "bea8c6728d57d4b075f372ac82b8134ac8044fe13f533696a58e8864fa3efee3",
+      "label": "rtcoremini64.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/b9e01a11-6395-4837-a202-0c777d717a43.yaml",
+      "source_record": "b9e01a11-6395-4837-a202-0c777d717a43",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://gist.github.com/mgraeber-rc/1bde6a2a83237f17b463d051d32e802c"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "2e6b339597a89e875f175023ed952aaac64e9d20d457bbc07acf1586e7fe2df8",
+      "label": "dbutildrv2.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/bb808089-5857-4df2-8998-753a7106cb44.yaml",
+      "source_record": "bb808089-5857-4df2-8998-753a7106cb44",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/jbaines-r7/dellicious",
+        "https://www.rapid7.com/blog/post/2021/12/13/driver-based-attacks-past-and-present/",
+        "https://www.bleepingcomputer.com/news/security/dell-driver-fix-still-allows-windows-kernel-level-attacks/",
+        "https://www.rapid7.com/db/modules/post/windows/manage/dell_memory_protect/",
+        "https://www.dell.com/support/kbdoc/en-us/000190105/dsa-2021-152-dell-client-platform-security-update-for-an-insufficient-access-control-vulnerability-in-the-dell-dbutildrv2-sys-driver",
+        "https://www.dell.com/support/kbdoc/en-us/000190106/additional-information-regarding-dsa-2021-152-dell-client-platform-security-update-for-an-insufficient-access-control-vulnerability-in-the-dell-dbutildrv2-sys-driver"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "71fe5af0f1564dc187eea8d59c0fbc897712afa07d18316d2080330ba17cf009",
+      "label": "dbutildrv2.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/bb808089-5857-4df2-8998-753a7106cb44.yaml",
+      "source_record": "bb808089-5857-4df2-8998-753a7106cb44",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/jbaines-r7/dellicious",
+        "https://www.rapid7.com/blog/post/2021/12/13/driver-based-attacks-past-and-present/",
+        "https://www.bleepingcomputer.com/news/security/dell-driver-fix-still-allows-windows-kernel-level-attacks/",
+        "https://www.rapid7.com/db/modules/post/windows/manage/dell_memory_protect/",
+        "https://www.dell.com/support/kbdoc/en-us/000190105/dsa-2021-152-dell-client-platform-security-update-for-an-insufficient-access-control-vulnerability-in-the-dell-dbutildrv2-sys-driver",
+        "https://www.dell.com/support/kbdoc/en-us/000190106/additional-information-regarding-dsa-2021-152-dell-client-platform-security-update-for-an-insufficient-access-control-vulnerability-in-the-dell-dbutildrv2-sys-driver"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    },
+    {
+      "sha256": "01aa278b07b58dc46c84bd0b1b5c8e9ee4e62ea0bf7a695862444af32e87f1fd",
+      "label": "rtcore64.sys",
+      "type": "known_vulnerable_driver",
+      "source": "https://github.com/magicsword-io/LOLDrivers/blob/1c30dbea02b2ab130f4d80740a1a8eb78690adc9/yaml/e32bc3da-4db1-4858-a62c-6fbe4db6afbd.yaml",
+      "source_record": "e32bc3da-4db1-4858-a62c-6fbe4db6afbd",
+      "upstream_verified": "TRUE",
+      "upstream_category": "vulnerable driver",
+      "references": [
+        "https://github.com/elastic/protections-artifacts/search?q=VulnDriver",
+        "https://news.sophos.com/en-us/2022/10/04/blackbyte-ransomware-returns/",
+        "https://github.com/elastic/protections-artifacts/search?q=VulnDriver",
+        "https://github.com/VoidSec/Exploit-Development/tree/b82b6d3ac1cce66221101d3e0f4634aa64cb4ca7/windows/x64/kernel/RTCore64_MSI_Afterburner_v.4.6.4.16117",
+        "https://www.microsoft.com/en-us/wdsi/threats/malware-encyclopedia-description?Name=VulnerableDriver%3AWin32%2FRtcore64"
+      ],
+      "limitation": "File identity is matched; this does not establish driver loading, exploitation or cheating."
+    }
+  ]
+}
