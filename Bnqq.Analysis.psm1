@@ -1,0 +1,72 @@
+# BNQQ evidence rules. A finding names an observation, never a verdict on a player.
+function New-BnqqFinding {
+    param($Rule,$Severity,$Confidence,$Title,$Path,$Evidence,$Limitations)
+    [pscustomobject][ordered]@{
+        rule_id=$Rule; severity=$Severity; confidence=$Confidence
+        title=$Title; path=$Path; evidence=@($Evidence); limitations=$Limitations
+    }
+}
+
+function Get-BnqqFindings {
+    [CmdletBinding()]
+    param(
+        [AllowEmptyCollection()][object[]]$Files=@(),
+        [AllowEmptyCollection()][object[]]$Artifacts=@(),
+        [object]$Indicators
+    )
+    $rules=@()
+    if ($null -ne $Indicators) {
+        foreach($indicator in @($Indicators.indicators)) {
+            if ($null -eq $indicator) { continue }
+            if ([string]$indicator.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or
+                [string]::IsNullOrWhiteSpace([string]$indicator.source) -or
+                [string]::IsNullOrWhiteSpace([string]$indicator.label) -or
+                [string]::IsNullOrWhiteSpace([string]$indicator.type)) {
+                throw 'Invalid indicator: sha256, source, label and type are required.'
+            }
+            $rules+= $indicator
+        }
+    }
+    foreach($file in $Files) {
+        if ($null -eq $file -or -not $file.exists) { continue }
+        $path=[string]$file.path
+        $signature=[string]$file.signature_status
+        $links=@($Artifacts | Where-Object { [string]::Equals([string]$_.path,$path,[StringComparison]::OrdinalIgnoreCase) })
+        foreach($rule in $rules) {
+            if ([string]::Equals([string]$file.sha256,[string]$rule.sha256,[StringComparison]::OrdinalIgnoreCase)) {
+                New-BnqqFinding 'IOC.SHA256' 'high' 'high' 'Exact file hash matches a supplied indicator' $path @(
+                    "SHA256=$($file.sha256)","Label=$($rule.label)","Type=$($rule.type)","Source=$($rule.source)"
+                ) 'The match establishes file identity. The source and context determine whether it indicates cheating; it does not establish execution.'
+            }
+        }
+        if ($signature -eq 'HashMismatch') {
+            New-BnqqFinding 'FILE.SIGNATURE_HASH_MISMATCH' 'high' 'high' 'Authenticode reports a file digest mismatch' $path @(
+                'Source=Get-AuthenticodeSignature','Status=HashMismatch',"SHA256=$($file.sha256)"
+            ) 'Corruption, incomplete updates and post-signing changes can produce this result. It is not proof of cheating.'
+        }
+        $extension=[IO.Path]::GetExtension($path).ToLowerInvariant()
+        if ($file.pe_image -and $extension -in @('.jpg','.jpeg','.png','.gif','.txt','.dat','.log','.pdf','.mp3','.mp4')) {
+            New-BnqqFinding 'FILE.PE_DISGUISED_EXTENSION' 'medium' 'high' 'PE image uses a non-executable extension' $path @(
+                "Extension=$extension",'Header=MZ with valid PE signature',"SHA256=$($file.sha256)"
+            ) 'Installers and embedded resources may store legitimate PE images this way. Review the loading context and publisher.'
+        }
+        $runningDriver=@($links | Where-Object { $_.kind -eq 'driver' -and $_.state -eq 'Running' })
+        if ($runningDriver.Count -gt 0 -and $signature -in @('HashMismatch','NotTrusted','UnknownError')) {
+            New-BnqqFinding 'DRIVER.SIGNATURE_REVIEW' 'high' 'medium' 'Running driver has a signature validation failure' $path @(
+                "Status=$signature",("Services="+(($runningDriver | ForEach-Object {$_.name}) -join ', ')),
+                'Source=Win32_SystemDriver and Get-AuthenticodeSignature'
+            ) 'Current on-disk validation does not establish what bytes were loaded. Network trust failures and catalog validation limitations require review.'
+        }
+        # A conventional profile path is context, not an ACL measurement.
+        $profilePath=$path -match '(?i)^[a-z]:\\Users\\[^\\]+\\'
+        $persistence=@($links | Where-Object { $_.kind -in @('service','autorun','task','startup') })
+        if ($profilePath -and $signature -eq 'NotSigned' -and $persistence.Count -gt 0) {
+            New-BnqqFinding 'PERSISTENCE.UNSIGNED_PROFILE_IMAGE' 'medium' 'medium' 'Unsigned profile-resident image has a persistence entry' $path @(
+                'Signature=NotSigned','Location=Windows user-profile path',
+                ("Persistence="+(($persistence | ForEach-Object {"$($_.kind):$($_.name)"}) -join ', '))
+            ) 'Many legitimate per-user applications use this pattern. This rule does not measure file ACLs, establish malicious behavior or prove execution.'
+        }
+    }
+}
+
+Export-ModuleMember -Function Get-BnqqFindings

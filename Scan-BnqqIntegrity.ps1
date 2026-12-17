@@ -1,98 +1,262 @@
+#Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PWD "reports"),
-    [string]$AllowList,
-    [switch]$Deep
+    [string]$OutputPath,
+    [string]$Indicators,
+    [switch]$Deep,
+    [switch]$SkipSignatures,
+    [string[]]$ScanPath = @(),
+    [ValidateRange(1,2000)][int]$MaxFiles = 300,
+    [ValidateRange(5,600)][int]$FileBudgetSeconds = 90,
+    [ValidateRange(1,120)][int]$CimTimeoutSeconds = 12,
+    [ValidateRange(1,1000)][int]$MaxEvents = 100,
+    [ValidateRange(1,1000)][int]$MaxModules = 300
 )
 
-# BNQQ Integrity Scanner - evidence collector for a machine you own.
-# It reports unusual state; a human must interpret the evidence.
-$ErrorActionPreference = "SilentlyContinue"
-New-Item -ItemType Directory -Force -Path $OutputPath | Out-Null
-$allow = @{}
-if ($AllowList -and (Test-Path -LiteralPath $AllowList)) {
-    $doc = Get-Content -Raw -LiteralPath $AllowList | ConvertFrom-Json
-    foreach ($item in @($doc.paths)) { $allow[$item.ToLowerInvariant()] = $true }
+# BNQQ Trace: collect observable evidence, preserve collection failures, and explain limits.
+$ErrorActionPreference = 'Stop'
+if (-not $OutputPath) { $OutputPath=Join-Path $PSScriptRoot 'reports' }
+if (-not $Indicators) { $Indicators=Join-Path $PSScriptRoot 'config\indicators.json' }
+$artifacts = [Collections.Generic.List[object]]::new()
+$coverage = [Collections.Generic.List[object]]::new()
+$paths = @{}
+$platform = [ordered]@{}
+
+function Add-Coverage([string]$Name,[string]$Status,[string]$Message='') {
+    $coverage.Add([pscustomobject]@{collector=$Name; status=$Status; error=$Message})
 }
-function Normalize-Path([string]$Path) {
-    if (-not $Path) { return $null }
-    $p = $Path.Trim().Trim('"').Replace('/', '\')
-    if ($p -match '^(.*?\.exe|.*?\.dll)') { return $Matches[1] }
-    return $p
+function Resolve-BnqqImagePath([string]$Value) {
+    if ([string]::IsNullOrWhiteSpace($Value)) { return $null }
+    $s = [Environment]::ExpandEnvironmentVariables($Value.Trim())
+    if ($s.StartsWith('"')) {
+        $end = $s.IndexOf('"',1)
+        if ($end -lt 0) { return $null }
+        $s = $s.Substring(1,$end-1)
+    } elseif ($s -match '^(.*?\.(?:exe|sys|dll|com|scr|cpl))(?=\s|$)') {
+        $s = $Matches[1]
+    }
+    if ($s.StartsWith('\??\')) { $s=$s.Substring(4) }
+    if ($s.StartsWith('\\?\')) { $s=$s.Substring(4) }
+    if ($s -match '^\\SystemRoot\\') { $s=Join-Path $env:SystemRoot $s.Substring(12) }
+    if ($s -match '^System32\\') { $s=Join-Path $env:SystemRoot $s }
+    if ($s -match '^[a-zA-Z]:\\') {
+        try { return [IO.Path]::GetFullPath($s) } catch { return $null }
+    }
+    # Bare filenames and device paths are ambiguous: retain the raw artifact, do not guess.
+    return $null
 }
-function Writable-ByUser([string]$Path) {
-    if (-not $Path) { return $false }
-    $p = $Path.ToLowerInvariant()
-    return ($p -like "$env:USERPROFILE\*" -or $p -like "$env:LOCALAPPDATA\*" -or $p -like "$env:APPDATA\*" -or $p -like "c:\users\public\*")
+function Add-Artifact([string]$Kind,[string]$Name,[string]$RawPath,$ProcessId=$null,[string]$State='',[string]$Source='') {
+    $normalized = Resolve-BnqqImagePath $RawPath
+    $artifacts.Add([pscustomobject]@{kind=$Kind;name=$Name;path=$normalized;raw_path=$RawPath;pid=$ProcessId;state=$State;source=$Source})
+    if ($normalized) { $paths[$normalized]=$normalized }
 }
-function File-Evidence([string]$Path) {
-    $file = Normalize-Path $Path
-    $e = [ordered]@{ path=$file; exists=$false; writable_by_user=(Writable-ByUser $file); trusted_path=$false; signature=$null; sha256=$null }
-    if (-not $file -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { return $e }
-    $e.exists = $true
-    $e.trusted_path = $allow.ContainsKey($file.ToLowerInvariant())
-    $sig = Get-AuthenticodeSignature -LiteralPath $file
-    $e.signature = [ordered]@{ status=[string]$sig.Status; signer=if($sig.SignerCertificate){$sig.SignerCertificate.Subject}else{$null} }
-    if ($Deep) { $h=Get-FileHash -Algorithm SHA256 -LiteralPath $file; $e.sha256=$h.Hash }
-    return $e
+function Invoke-BnqqCollector([string]$Name,[scriptblock]$Collect) {
+    Write-Host ("[BNQQ] Collecting {0}..." -f $Name)
+    try { & $Collect; Add-Coverage $Name 'complete' }
+    catch { Add-Coverage $Name 'failed' $_.Exception.Message }
 }
-function Finding([string]$Kind,[string]$Subject,[int]$Score,[string]$Reason) {
-    [ordered]@{ kind=$Kind; subject=$Subject; score=$Score; reason=$Reason }
-}
-$findings = [System.Collections.Generic.List[object]]::new()
-$processes = @(Get-CimInstance Win32_Process | ForEach-Object {
-    $file=File-Evidence $_.ExecutablePath
-    if ($file.writable_by_user -and -not $file.trusted_path) { $findings.Add((Finding "process_path" $_.Name 2 "Executable is under a user-writable directory")) }
-    [ordered]@{ name=$_.Name; pid=$_.ProcessId; parent_pid=$_.ParentProcessId; command_line=$_.CommandLine; file=$file }
-})
-$drivers = @(Get-CimInstance Win32_SystemDriver | ForEach-Object {
-    $file=File-Evidence $_.PathName
-    if ($file.exists -and $file.signature.status -notin @("Valid","NotSigned")) { $findings.Add((Finding "driver_signature" $_.Name 4 "Driver signature status is $($file.signature.status)")) }
-    [ordered]@{ name=$_.Name; state=$_.State; start_mode=$_.StartMode; path=$_.PathName; file=$file }
-})
-$services = @(Get-CimInstance Win32_Service | Where-Object {$_.StartMode -eq "Auto"} | ForEach-Object {
-    $file=File-Evidence $_.PathName
-    if ($file.writable_by_user) { $findings.Add((Finding "service_path" $_.Name 3 "Auto-start service points to a user-writable location")) }
-    [ordered]@{ name=$_.Name; state=$_.State; account=$_.StartName; path=$_.PathName; file=$file }
-})
-$autoruns = [System.Collections.Generic.List[object]]::new()
-foreach ($key in @("HKCU:\Software\Microsoft\Windows\CurrentVersion\Run","HKLM:\Software\Microsoft\Windows\CurrentVersion\Run","HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run")) {
-    if (Test-Path $key) { (Get-ItemProperty $key).PSObject.Properties | Where-Object {$_.Name -notmatch '^PS'} | ForEach-Object {
-        $file=File-Evidence ([string]$_.Value); $autoruns.Add([ordered]@{source=$key; name=$_.Name; command=$_.Value; file=$file})
-        if ($file.writable_by_user) { $findings.Add((Finding "autorun_path" $_.Name 3 "Registry autorun points to a user-writable location")) }
-    }}
-}
-$tasks = @(Get-ScheduledTask | ForEach-Object {
-    $actions=($_.Actions | ForEach-Object {$_.Execute}) -join "; "
-    $file=File-Evidence $actions
-    if ($file.writable_by_user) { $findings.Add((Finding "scheduled_task" $_.TaskName 3 "Scheduled task action points to a user-writable location")) }
-    [ordered]@{ task=$_.TaskName; path=$_.TaskPath; state=[string]$_.State; actions=$actions; file=$file }
-})
-$modules=@()
-if ($Deep) {
-    foreach ($p in @(Get-Process | Where-Object {$_.Id -gt 4})) {
-        try { foreach ($m in $p.Modules) { $modules += [ordered]@{process=$p.ProcessName; pid=$p.Id; path=$m.FileName} } } catch {}
+
+Invoke-BnqqCollector 'processes' {
+    foreach ($p in Get-CimInstance Win32_Process -OperationTimeoutSec $CimTimeoutSeconds) {
+        Add-Artifact 'process' $p.Name $p.ExecutablePath $p.ProcessId 'running' ("parent_pid={0}" -f $p.ParentProcessId)
     }
 }
-$secureBoot=$null
-try { $secureBoot=[bool](Confirm-SecureBootUEFI) } catch {}
-$tpm=$null
-try { $t=Get-Tpm; $tpm=[ordered]@{ present=$t.TpmPresent; ready=$t.TpmReady; manufacturer=$t.ManufacturerIdTxt } } catch {}
-$guard=$null
-try {
-    $g=Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard
-    $guard=[ordered]@{ security_services_configured=$g.SecurityServicesConfigured; security_services_running=$g.SecurityServicesRunning; vbs_status=$g.VirtualizationBasedSecurityStatus; code_integrity=$g.CodeIntegrityPolicyEnforcementStatus }
-} catch {}
-$platform=[ordered]@{ secure_boot=$secureBoot; tpm=$tpm; device_guard=$guard; kernel_dma_note="Verify in msinfo32: Kernel DMA Protection" }
-$report=[ordered]@{
-    schema="bnqq.integrity.v2"; generated_utc=(Get-Date).ToUniversalTime().ToString("o")
-    host=[ordered]@{ computer=$env:COMPUTERNAME; user=$env:USERNAME; os=(Get-CimInstance Win32_OperatingSystem).Caption }
-    platform=$platform
-    policy=[ordered]@{ read_only=$true; deep_mode=[bool]$Deep; allowlist_supplied=[bool]$AllowList }
-    summary=[ordered]@{ processes=$processes.Count; drivers=$drivers.Count; auto_services=$services.Count; autoruns=$autoruns.Count; scheduled_tasks=$tasks.Count; modules=$modules.Count; findings=$findings.Count; risk_score=(($findings | Measure-Object score -Sum).Sum) }
-    findings=@($findings); processes=$processes; drivers=$drivers; auto_services=$services; autoruns=@($autoruns); scheduled_tasks=$tasks; modules=$modules
+Invoke-BnqqCollector 'drivers' {
+    foreach ($d in Get-CimInstance Win32_SystemDriver -OperationTimeoutSec $CimTimeoutSeconds) {
+        Add-Artifact 'driver' $d.Name $d.PathName $null $d.State ("start_mode={0}" -f $d.StartMode)
+    }
 }
-$file=Join-Path $OutputPath ("bnqq-integrity-{0}.json" -f (Get-Date -Format "yyyyMMdd-HHmmss"))
-$report | ConvertTo-Json -Depth 12 | Set-Content -Encoding UTF8 -LiteralPath $file
-Write-Host "BNQQ Integrity report: $file"
-Write-Host ("Findings: {0} | Risk score: {1}" -f $report.summary.findings,$report.summary.risk_score)
+Invoke-BnqqCollector 'services' {
+    foreach ($s in Get-CimInstance Win32_Service -OperationTimeoutSec $CimTimeoutSeconds) {
+        Add-Artifact 'service' $s.Name $s.PathName $s.ProcessId $s.State ("start_mode={0};account={1}" -f $s.StartMode,$s.StartName)
+    }
+}
+Invoke-BnqqCollector 'registry_autoruns' {
+    foreach ($k in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run','HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce','HKLM:\Software\Microsoft\Windows\CurrentVersion\Run','HKLM:\Software\Microsoft\Windows\CurrentVersion\RunOnce','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')) {
+        if (Test-Path -LiteralPath $k) {
+            $item=Get-ItemProperty -LiteralPath $k
+            foreach ($p in $item.PSObject.Properties | Where-Object {$_.Name -notmatch '^PS'}) {
+                Add-Artifact 'autorun' $p.Name ([string]$p.Value) $null '' $k
+            }
+        }
+    }
+}
+Invoke-BnqqCollector 'startup_folders' {
+    foreach ($dir in @([Environment]::GetFolderPath('Startup'),[Environment]::GetFolderPath('CommonStartup'))) {
+        if ($dir -and (Test-Path -LiteralPath $dir)) {
+            foreach ($f in Get-ChildItem -LiteralPath $dir -File) {
+                Add-Artifact 'startup' $f.Name $f.FullName $null '' $dir
+            }
+        }
+    }
+}
+Invoke-BnqqCollector 'scheduled_tasks' {
+    # Use CIM directly to apply an operation timeout; inspect each action separately.
+    foreach ($t in Get-CimInstance -Namespace root\Microsoft\Windows\TaskScheduler -ClassName MSFT_ScheduledTask -OperationTimeoutSec $CimTimeoutSeconds) {
+        foreach ($a in $t.Actions) {
+            if ($a.Execute) { Add-Artifact 'task' $t.TaskName $a.Execute $null ([string]$t.State) $t.TaskPath }
+        }
+    }
+}
+Invoke-BnqqCollector 'secure_boot' { $platform.secure_boot=[bool](Confirm-SecureBootUEFI) }
+Invoke-BnqqCollector 'device_guard' {
+    $dg=Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard -OperationTimeoutSec $CimTimeoutSeconds
+    $platform.device_guard=[ordered]@{vbs_status=$dg.VirtualizationBasedSecurityStatus;configured=$dg.SecurityServicesConfigured;running=$dg.SecurityServicesRunning}
+}
+Invoke-BnqqCollector 'tpm' {
+    $tpm=Get-CimInstance -Namespace root\CIMV2\Security\MicrosoftTpm -ClassName Win32_Tpm -OperationTimeoutSec $CimTimeoutSeconds
+    if ($tpm) { $platform.tpm=[ordered]@{present=$true;enabled=$tpm.IsEnabled_InitialValue;activated=$tpm.IsActivated_InitialValue;spec_version=$tpm.SpecVersion} }
+    else { $platform.tpm=[ordered]@{present=$false} }
+}
+$events=@()
+if ($Deep) {
+    Invoke-BnqqCollector 'code_integrity_events' {
+        $events=@(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-CodeIntegrity/Operational';StartTime=(Get-Date).AddDays(-7)} -MaxEvents $MaxEvents | ForEach-Object {
+            [pscustomobject]@{id=$_.Id;record_id=$_.RecordId;time_utc=$_.TimeCreated.ToUniversalTime().ToString('o');provider=$_.ProviderName;xml=$_.ToXml()}
+        })
+        $script:events=$events
+    }
+    Invoke-BnqqCollector 'game_modules' {
+        $count=0; $failed=0
+        foreach ($p in Get-Process | Where-Object {$_.ProcessName -match '^(VALORANT|FiveM|GTA5)'}) {
+            try {
+                foreach ($m in $p.Modules) {
+                    if ($count -ge $MaxModules) { break }
+                    Add-Artifact 'module' $m.ModuleName $m.FileName $p.Id 'loaded' $p.ProcessName
+                    $count++
+                }
+            } catch { $failed++ }
+        }
+        if ($failed) { Add-Coverage 'game_module_access' 'partial' ("{0} processes denied module access" -f $failed) }
+        if ($count -ge $MaxModules) { Add-Coverage 'game_module_limit' 'partial' 'Module limit reached' }
+    }
+} else {
+    Add-Coverage 'code_integrity_events' 'skipped' 'Use -Deep to collect recent events'
+    Add-Coverage 'game_modules' 'skipped' 'Use -Deep to enumerate accessible game modules'
+}
+
+foreach ($requestedPath in $ScanPath) {
+    Invoke-BnqqCollector ("scan_path:{0}" -f $requestedPath) {
+        $root=Get-Item -LiteralPath $requestedPath
+        if (($root.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Scan root is a junction or symbolic link; choose its real directory' }
+        if ($root.PSIsContainer) {
+            # Do not traverse junctions or symbolic links. The caller chooses the root.
+            $queue=[Collections.Generic.Queue[string]]::new()
+            $queue.Enqueue($root.FullName)
+            $added=0
+            $visited=0
+            $timer=[Diagnostics.Stopwatch]::StartNew()
+            while ($queue.Count -and $added -lt $MaxFiles -and $visited -lt 1000 -and $timer.Elapsed.TotalSeconds -lt 10) {
+                $dir=$queue.Dequeue()
+                $visited++
+                foreach ($child in Get-ChildItem -LiteralPath $dir -Force) {
+                    if (($child.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
+                    if ($child.PSIsContainer) { $queue.Enqueue($child.FullName) }
+                    else {
+                        Add-Artifact 'scanned_file' $child.Name $child.FullName $null '' $root.FullName
+                        $added++
+                        if ($added -ge $MaxFiles) { break }
+                    }
+                }
+            }
+            if ($added -ge $MaxFiles) { Add-Coverage 'scan_path_limit' 'partial' 'File enumeration limit reached' }
+            if ($queue.Count) { Add-Coverage 'scan_path_budget' 'partial' 'Directory or time budget reached; scan is incomplete' }
+        } else { Add-Artifact 'scanned_file' $root.Name $root.FullName $null '' 'explicit path' }
+    }
+}
+
+# A worker bounds slow signature verification. Partial results survive its timeout.
+$priorityPaths=@($artifacts.ToArray() | Where-Object {$_.kind -eq 'scanned_file'} | Select-Object -ExpandProperty path)
+$driverPaths=@($artifacts.ToArray() | Where-Object {$_.kind -eq 'driver' -and $_.state -eq 'Running' -and $_.path} | Select-Object -ExpandProperty path)
+$modulePaths=@($artifacts.ToArray() | Where-Object {$_.kind -eq 'module' -and $_.path} | Select-Object -ExpandProperty path)
+$remainingPaths=@($paths.Values | Sort-Object)
+$selected=@(@($priorityPaths + $driverPaths + $modulePaths + $remainingPaths) | Select-Object -Unique | Select-Object -First $MaxFiles)
+if ($paths.Count -gt $MaxFiles) { Add-Coverage 'file_limit' 'partial' ("Selected {0} of {1} observed paths" -f $MaxFiles,$paths.Count) }
+Write-Host ("[BNQQ] Inspecting {0} files (budget {1}s)..." -f $selected.Count,$FileBudgetSeconds)
+$files=@()
+$worker=$null
+try {
+    $worker=Start-Job -ArgumentList @($selected,[bool]$SkipSignatures) -ScriptBlock {
+        param([string[]]$Selected,[bool]$Skip)
+        $ErrorActionPreference='Stop'
+        foreach ($path in $Selected) {
+            $r=[ordered]@{path=$path;exists=$false;extension=[IO.Path]::GetExtension($path).ToLowerInvariant();sha256=$null;signature_status='Unavailable';signer=$null;company=$null;original_filename=$null;pe_image=$null;size=$null;errors=@()}
+            try {
+                $f=Get-Item -LiteralPath $path -ErrorAction Stop
+                if ($f.PSIsContainer) { throw 'Path is a directory' }
+                $r.exists=$true; $r.size=$f.Length
+                $beforeWrite=$f.LastWriteTimeUtc
+                $r.company=$f.VersionInfo.CompanyName; $r.original_filename=$f.VersionInfo.OriginalFilename
+                $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+                try {
+                    $reader=New-Object IO.BinaryReader($stream)
+                    $r.pe_image=$false
+                    if ($stream.Length -ge 64 -and $reader.ReadUInt16() -eq 0x5a4d) {
+                        $stream.Position=60; $offset=$reader.ReadUInt32()
+                        if ($offset -le $stream.Length-4) { $stream.Position=$offset; $r.pe_image=($reader.ReadUInt32() -eq 0x4550) }
+                    }
+                } finally { $stream.Dispose() }
+                if ($f.Length -le 268435456) { $r.sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
+                else { $r.errors+= 'Hash skipped: file exceeds 256 MiB budget' }
+                if ($Skip) { $r.signature_status='Skipped' }
+                else {
+                    $s=Get-AuthenticodeSignature -LiteralPath $path
+                    $r.signature_status=[string]$s.Status
+                    if ($s.SignerCertificate) { $r.signer=$s.SignerCertificate.Subject }
+                }
+                $after=Get-Item -LiteralPath $path
+                if ($after.Length -ne $r.size -or $after.LastWriteTimeUtc -ne $beforeWrite) {
+                    $r.errors+='File changed during inspection; evidence is not a stable snapshot'
+                    $r.sha256=$null
+                }
+            } catch { $r.errors+=$_.Exception.Message }
+            [pscustomobject]$r
+        }
+    }
+    $finished=Wait-Job -Job $worker -Timeout $FileBudgetSeconds
+    if (-not $finished) { Stop-Job -Job $worker; Add-Coverage 'files' 'partial' 'Inspection budget exceeded; unchecked files are not cleared' }
+    elseif ($worker.State -ne 'Completed') { Add-Coverage 'files' 'failed' ([string]$worker.ChildJobs[0].JobStateInfo.Reason) }
+    else { Add-Coverage 'files' 'complete' }
+    $files=@(Receive-Job -Job $worker -ErrorAction Continue | Select-Object path,exists,extension,sha256,signature_status,signer,company,original_filename,pe_image,size,errors)
+} catch { Add-Coverage 'files' 'failed' $_.Exception.Message }
+finally { if ($worker) { Remove-Job -Job $worker -Force -ErrorAction SilentlyContinue } }
+
+$findings=@()
+$analysis=Join-Path $PSScriptRoot 'Bnqq.Analysis.psm1'
+if (Test-Path -LiteralPath $analysis) {
+    Invoke-BnqqCollector 'analysis' {
+        Import-Module $analysis -Force
+        $indicatorData=$null
+        if (Test-Path -LiteralPath $Indicators) { $indicatorData=Get-Content -LiteralPath $Indicators -Raw | ConvertFrom-Json }
+        $script:findings=@(Get-BnqqFindings -Files $files -Artifacts $artifacts.ToArray() -Indicators $indicatorData)
+    }
+} else { Add-Coverage 'analysis' 'skipped' 'Analysis module unavailable' }
+
+New-Item -ItemType Directory -Force -Path $OutputPath | Out-Null
+$identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+$principal=New-Object Security.Principal.WindowsPrincipal($identity)
+$report=[ordered]@{
+    schema='bnqq.integrity.v3';generated_utc=[DateTime]::UtcNow.ToString('o')
+    elevated=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    platform=$platform;coverage=$coverage.ToArray();files=$files;artifacts=$artifacts.ToArray()
+    events=$events;findings=$findings
+    summary=[ordered]@{observed_paths=$paths.Count;inspected_files=$files.Count;artifacts=$artifacts.Count;findings=$findings.Count}
+    limitations=@('A local snapshot cannot establish absence of cheats.','DMA activity, protected process memory and malicious kernel concealment are outside this collector.','Signature status is file evidence, not a verdict. Catalog trust may require additional verification.')
+}
+$reportFile=Join-Path $OutputPath ('bnqq-integrity-{0}.json' -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff'))
+$report | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath $reportFile -Encoding UTF8
+Write-Host ("[BNQQ] Report saved: {0}" -f $reportFile)
+Write-Host ("[BNQQ] {0} artifacts, {1} inspected files, {2} findings." -f $artifacts.Count,$files.Count,$findings.Count)
+$renderer=Join-Path $PSScriptRoot 'Render-BnqqReport.ps1'
+if (Test-Path -LiteralPath $renderer) {
+    try {
+        $html=& $renderer -InputPath $reportFile
+        Write-Host ("[BNQQ] HTML report: {0}" -f $html)
+    } catch {
+        Add-Coverage 'html_report' 'failed' $_.Exception.Message
+        $report.coverage=$coverage.ToArray()
+        $report | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath $reportFile -Encoding UTF8
+        Write-Warning ("HTML report failed; JSON is available: {0}" -f $_.Exception.Message)
+    }
+}
+$reportFile

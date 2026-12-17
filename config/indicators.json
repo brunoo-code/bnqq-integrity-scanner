@@ -1,0 +1,5 @@
+{
+  "schema": "bnqq.indicators.v1",
+  "description": "Empty by design. Add independently verified SHA-256 indicators with label, type and source. No name-based cheat blacklist is bundled.",
+  "indicators": []
+}
